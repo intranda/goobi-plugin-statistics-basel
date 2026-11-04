@@ -13,9 +13,9 @@ import de.sub.goobi.persistence.managers.ProcessManager;
 import lombok.extern.log4j.Log4j2;
 
 /**
- * Counts the master images of a process the same way the nightly history job does. It mirrors {@code HistoryAnalyserJob.updateHistory} (lines 116,
- * 125) and {@code updateHistoryForAllProcesses} (line 413).
- *
+ * Counts the master images of a process the same way the nightly history job does. It mirrors {@code HistoryAnalyserJob#updateHistory} and
+ * {@code HistoryAnalyserJob#updateHistoryForAllProcesses}.
+ * <p>
  * Like the nightly job, resolving the master folder may create the process's images folder and its master folder (or the media folder without
  * useMasterDirectory), possibly through scriptCreateDirMeta. It never writes history or saves the process.
  */
@@ -36,7 +36,7 @@ public class NightlyJobMasterImageCounter implements MasterImageCounter {
             int count = StorageProvider.getInstance()
                     .getNumberOfFiles(Paths.get(process.getImagesOrigDirectory(true)), ConfigurationHelper.getInstance().getHistoryImageSuffix());
             return new CountResult(Status.COUNTED, count);
-        } catch (IOException | SwapException | DAOException e) {
+        } catch (IOException | SwapException | DAOException | RuntimeException e) {
             log.warn("Could not count master images of process {}", processId, e);
             return new CountResult(Status.FAILED, 0);
         }

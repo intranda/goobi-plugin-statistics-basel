@@ -95,6 +95,17 @@ public class NightlyJobMasterImageCounterTest {
     }
 
     @Test
+    public void counter_runtimeException_failed() throws Exception {
+        EasyMock.expect(ProcessManager.getProcessById(PROCESS_ID)).andReturn(process);
+        EasyMock.expect(process.isSwappedOutGui()).andReturn(false);
+        EasyMock.expect(process.getImagesOrigDirectory(true)).andThrow(new IllegalStateException("boom"));
+        replayAll();
+
+        assertEquals(Status.FAILED, new NightlyJobMasterImageCounter().count(PROCESS_ID).status());
+        EasyMock.verify(process);
+    }
+
+    @Test
     public void counter_countsWithHistorySuffixes() throws Exception {
         String[] suffixes = { ".tif" };
         EasyMock.expect(ProcessManager.getProcessById(PROCESS_ID)).andReturn(process);
