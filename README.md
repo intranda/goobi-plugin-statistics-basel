@@ -5,7 +5,7 @@
   <img src="https://goobi.io/logo_goobi_workflow.png" align="right" alt="Plugin for Goobi workflow" width="240" height="132" hspace="20" vspace="10">
 </picture>
 
-Plugin Data processing across multiple projects
+Plugin for cross-project statistics of scanned pages per month, based on the image count history
 
 This is a plugin for Goobi workflow, the open source workflow tracking software for digitisation projects. More information about Goobi workflow is available under https://goobi.io. If you want to get in touch with the user community simply go to https://community.goobi.io.
 

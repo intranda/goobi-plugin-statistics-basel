@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <config_plugin>
+    <!-- optional, both values default to false: enabled switches on the consistency check (counts files, may create image folders),
+         fullCheckDefault pre-selects the full check that counts the files of every process -->
+    <consistencyCheck enabled="false" fullCheckDefault="false" />
     <category name="Sammlungen">
         <group name="Gruppe 1">
             <project>Projekt A</project>
