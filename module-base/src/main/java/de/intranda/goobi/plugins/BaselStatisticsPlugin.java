@@ -4,19 +4,18 @@ import de.sub.goobi.config.ConfigPlugins;
 import de.sub.goobi.config.SafeXPathExpressionEngine;
 import de.sub.goobi.helper.Helper;
 import de.sub.goobi.persistence.managers.ProcessManager;
-import de.sub.goobi.persistence.managers.StepManager;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.log4j.Log4j2;
 import net.xeoh.plugins.base.annotations.PluginImplementation;
 import org.apache.commons.configuration.HierarchicalConfiguration;
 import org.apache.commons.configuration.XMLConfiguration;
-import org.apache.commons.lang3.StringUtils;
 import org.goobi.production.enums.PluginType;
 import org.goobi.production.plugin.interfaces.IStatisticPlugin;
 
-import java.text.DateFormat;
-import java.text.SimpleDateFormat;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.Month;
 import java.time.format.TextStyle;
 import java.util.*;
@@ -47,16 +46,9 @@ public class BaselStatisticsPlugin implements IStatisticPlugin {
     @Getter
     @Setter
     private Date endDateDate;
-    private final static DateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
-
-    private List<String> stepnames;
 
     private Map<String, List<String>> collections;
     private Map<String, List<String>> columns;
-
-    @Getter
-    @Setter
-    private String selectedStepName;
 
     @Getter
     private final String[] possibleTypes = { "Sammlungen", "Säulen" };
@@ -79,13 +71,6 @@ public class BaselStatisticsPlugin implements IStatisticPlugin {
 
     @Getter
     private Set<String> dates;
-
-    public List<String> getStepnames() {
-        if (stepnames == null || stepnames.isEmpty()) {
-            stepnames = StepManager.getDistinctStepTitles();
-        }
-        return stepnames;
-    }
 
     public Map<String, List<String>> getCollections() {
         if (collections == null) {
@@ -137,11 +122,6 @@ public class BaselStatisticsPlugin implements IStatisticPlugin {
 
     @Override
     public void calculate() {
-        if (StringUtils.isBlank(selectedStepName)) {
-            Helper.setFehlerMeldung("plugin_statistics_basel_error_noStep");
-            return;
-        }
-
         dates = new HashSet<>();
         resultList = new ArrayList<>();
         if ("Sammlungen".equals(selectedType)) {
@@ -233,10 +213,10 @@ public class BaselStatisticsPlugin implements IStatisticPlugin {
             }
 
             for (Interval totalInterval : totalIntervals) {
-                totalInterval.setPercent(totalInterval.getPages() / (float) pagesForTotalInterval);
+                totalInterval.setPercent(pagesForTotalInterval == 0 ? 0f : totalInterval.getPages() / (float) pagesForTotalInterval);
             }
             for (Interval interval : intervals) {
-                interval.setPercent(interval.getPages() / (float) totalPages);
+                interval.setPercent(totalPages == 0 ? 0f : interval.getPages() / (float) totalPages);
             }
             // store dates for a more efficient excel export
             dates.add(currentSmallest.getDate());
@@ -287,12 +267,15 @@ public class BaselStatisticsPlugin implements IStatisticPlugin {
     }
 
     private Group getValuesFromDatabase(List<String> projects) {
-        String sql = buildSqlQuery(projects);
+        Group group = new Group();
+        if (projects == null || projects.isEmpty()) {
+            return group;
+        }
+
+        SqlQuery query = buildPagesQuery(projects);
 
         @SuppressWarnings("unchecked")
-        List<Object> results = ProcessManager.runSQL(sql);
-
-        Group group = new Group();
+        List<Object> results = ProcessManager.runSQL(query.sql(), query.paramArray());
 
         for (Object rowObj : results) {
             Object[] row = (Object[]) rowObj;
@@ -308,37 +291,32 @@ public class BaselStatisticsPlugin implements IStatisticPlugin {
         return group;
     }
 
-    String buildSqlQuery(List<String> projects) {
-        StringBuilder projectString = new StringBuilder();
-        for (String projectName : projects) {
-            if (!projectString.isEmpty()) {
-                projectString.append(",");
-            }
-            projectString.append("'").append(projectName).append("'");
-        }
-
+    SqlQuery buildPagesQuery(List<String> projects) {
+        List<Object> params = new ArrayList<>();
         StringBuilder sql = new StringBuilder();
-        sql.append("SELECT projekte.titel as titel, SUM(sortHelperImages) as pages, COUNT(sortHelperImages) as processes, ");
-        sql.append("DATE_FORMAT(BearbeitungsEnde, '%Y/%m') AS finishDate ");
-        sql.append("FROM schritte LEFT JOIN prozesse ON schritte.ProzesseID = prozesse.ProzesseID ");
-        sql.append("LEFT JOIN projekte ON prozesse.ProjekteID = projekte.ProjekteID ");
-        sql.append("WHERE schritte.titel = '").append(selectedStepName).append("' ");
-        sql.append("AND BearbeitungsStatus = 3 ");
-        if (startDateDate != null && endDateDate != null) {
-            sql.append("AND BearbeitungsEnde between '")
-                    .append(dateFormat.format(startDateDate))
-                    .append("' and '")
-                    .append(dateFormat.format(endDateDate))
-                    .append("' ");
-        } else if (startDateDate != null) {
-            sql.append("AND BearbeitungsEnde > '").append(dateFormat.format(startDateDate)).append("' ");
-        } else if (endDateDate != null) {
-            sql.append("AND BearbeitungsEnde < '").append(dateFormat.format(endDateDate)).append("' ");
+        sql.append("SELECT projekte.titel AS project_title, CAST(SUM(history.numericvalue) AS SIGNED) AS pages, ");
+        sql.append("COUNT(DISTINCT history.processID) AS processes, DATE_FORMAT(history.date, '%Y/%m') AS month_key ");
+        sql.append("FROM history JOIN prozesse ON history.processID = prozesse.ProzesseID ");
+        sql.append("JOIN projekte ON prozesse.ProjekteID = projekte.ProjekteID ");
+        sql.append("WHERE history.type = 3 AND history.date IS NOT NULL ");
+        if (startDateDate != null) {
+            sql.append("AND history.date >= ? ");
+            params.add(toLocalDate(startDateDate, 0));
         }
-        sql.append("AND projekte.titel IN ( ").append(projectString.toString()).append(") ");
-        sql.append("GROUP BY titel, finishDate ");
-        sql.append("ORDER BY finishDate");
-        return sql.toString();
+        if (endDateDate != null) {
+            sql.append("AND history.date < ? ");
+            params.add(toLocalDate(endDateDate, 1));
+        }
+        sql.append("AND projekte.titel IN (")
+                .append(projects.stream().map(p -> "?").collect(Collectors.joining(", ")))
+                .append(") ");
+        params.addAll(projects);
+        sql.append("GROUP BY projekte.titel, month_key ORDER BY month_key");
+        return new SqlQuery(sql.toString(), params);
+    }
+
+    static LocalDate toLocalDate(Date date, int plusDays) {
+        return Instant.ofEpochMilli(date.getTime()).atZone(ZoneId.systemDefault()).toLocalDate().plusDays(plusDays);
     }
 
     @Override
@@ -456,10 +434,11 @@ public class BaselStatisticsPlugin implements IStatisticPlugin {
      * public method to reset the calculated statistics again
      */
     public void resetStatistics() {
-        selectedStepName = null;
         startDateDate = null;
         endDateDate = null;
         selectedType = possibleTypes[0];
+        resultList = null;
+        dates = null;
         tableRows = null;
         tableColumns = null;
         columnHeaders = null;

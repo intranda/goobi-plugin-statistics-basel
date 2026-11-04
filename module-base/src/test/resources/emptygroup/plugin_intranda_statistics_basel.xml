@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<config_plugin>
+    <consistencyCheck enabled="false" fullCheckDefault="false" />
+    <category name="Sammlungen">
+        <group name="Leer">
+        </group>
+        <group name="H">
+            <project>Kartause</project>
+        </group>
+    </category>
+    <category name="Säulen">
+        <group name="Leer">
+        </group>
+    </category>
+</config_plugin>

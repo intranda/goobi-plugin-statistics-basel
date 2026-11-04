@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <config_plugin>
+    <consistencyCheck enabled="false" fullCheckDefault="false" />
     <category name="Sammlungen">
         <group name="Handschriften">
             <project>Kartause</project>

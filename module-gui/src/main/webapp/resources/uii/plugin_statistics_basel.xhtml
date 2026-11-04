@@ -25,19 +25,6 @@
                     title="#{msgs.auswahl2}" />
                 <section:body padding="false">
 
-                    <form:field
-                        label="#{msgs.step}"
-                        required="true">
-                        <h:selectOneMenu
-                            id="stepname"
-                            styleClass="form-select"
-                            value="#{StatisticalQuestionBean.currentPlugin.selectedStepName}">
-                            <f:selectItem itemLabel="#{msgs.bitteAuswaehlen}" itemValue="" />
-                            <f:selectItems value="#{StatisticalQuestionBean.currentPlugin.stepnames}" />
-                        </h:selectOneMenu>
-                        <form:message target="stepname" />
-                    </form:field>
-
                     <form:field label="#{msgs.zeitraum} #{msgs.from}">
                         <p:calendar
                             id="startDate"

@@ -9,7 +9,6 @@ import static org.junit.Assert.assertTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
-import java.sql.Date;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
@@ -107,17 +106,6 @@ public class BaselPluginTest {
 
     }
     @Test
-    public void testCalculate() {
-        BaselStatisticsPlugin plugin = new BaselStatisticsPlugin();
-
-        Map<String, List<String>> collections = plugin.getCollections();
-
-        plugin.calculate();
-        List<Group> resultList = plugin.getResultList();
-        System.out.println(resultList);
-    }
-
-    @Test
     public void testExcelHeaderAlignsWithGesamtColumn() throws IOException {
         PowerMock.mockStatic(Helper.class);
         EasyMock.expect(Helper.getTranslation(EasyMock.anyString()))
@@ -214,75 +202,13 @@ public class BaselPluginTest {
     public void testResetStatisticsKeepsSelectedTypeValid() {
         BaselStatisticsPlugin plugin = new BaselStatisticsPlugin();
         plugin.setSelectedType("Säulen");
-        plugin.setSelectedStepName("Scannen");
 
         plugin.resetStatistics();
 
         assertEquals("resetStatistics must reset to the default type, not null",
                 "Sammlungen", plugin.getSelectedType());
-        assertNull(plugin.getSelectedStepName());
         assertNull(plugin.getStartDateDate());
         assertNull(plugin.getEndDateDate());
-    }
-
-    @Test
-    public void testBuildSqlQueryUsesAndWhenOnlyStartDateSet() {
-        BaselStatisticsPlugin plugin = new BaselStatisticsPlugin();
-        plugin.setSelectedStepName("Scannen");
-        plugin.setStartDateDate(Date.valueOf("2024-01-01"));
-        // endDateDate stays null
-
-        String sql = plugin.buildSqlQuery(Collections.singletonList("ProjektA"));
-
-        assertTrue("only-startDate SQL must chain with 'AND BearbeitungsEnde >': " + sql,
-                sql.contains("AND BearbeitungsEnde > '2024-01-01'"));
-        assertFalse("SQL must not contain dangling 'BearbeitungsStatus = 3 BearbeitungsEnde' without AND: " + sql,
-                sql.matches("(?s).*BearbeitungsStatus = 3\\s+BearbeitungsEnde.*"));
-    }
-
-    @Test
-    public void testBuildSqlQueryUsesAndWhenOnlyEndDateSet() {
-        BaselStatisticsPlugin plugin = new BaselStatisticsPlugin();
-        plugin.setSelectedStepName("Scannen");
-        plugin.setEndDateDate(Date.valueOf("2024-06-30"));
-        // startDateDate stays null
-
-        String sql = plugin.buildSqlQuery(Collections.singletonList("ProjektA"));
-
-        assertTrue("only-endDate SQL must chain with 'AND BearbeitungsEnde <': " + sql,
-                sql.contains("AND BearbeitungsEnde < '2024-06-30'"));
-        assertFalse("SQL must not contain dangling 'BearbeitungsStatus = 3 BearbeitungsEnde' without AND: " + sql,
-                sql.matches("(?s).*BearbeitungsStatus = 3\\s+BearbeitungsEnde.*"));
-    }
-
-    @Test
-    public void testBuildSqlQueryUsesBetweenWhenBothDatesSet() {
-        BaselStatisticsPlugin plugin = new BaselStatisticsPlugin();
-        plugin.setSelectedStepName("Scannen");
-        plugin.setStartDateDate(Date.valueOf("2024-01-01"));
-        plugin.setEndDateDate(Date.valueOf("2024-06-30"));
-
-        String sql = plugin.buildSqlQuery(Collections.singletonList("ProjektA"));
-
-        assertTrue("both-dates SQL must contain BETWEEN clause: " + sql,
-                sql.contains("AND BearbeitungsEnde between '2024-01-01' and '2024-06-30'"));
-    }
-
-    @Test
-    public void testBuildSqlQueryOmitsDateClauseWhenNoDatesSet() {
-        BaselStatisticsPlugin plugin = new BaselStatisticsPlugin();
-        plugin.setSelectedStepName("Scannen");
-
-        String sql = plugin.buildSqlQuery(Collections.singletonList("ProjektA"));
-
-        // BearbeitungsEnde must only appear inside DATE_FORMAT(...) of the SELECT,
-        // never as a WHERE filter (>, <, between) when neither date bound is set.
-        assertFalse("SQL must not filter by BearbeitungsEnde > when no dates are set: " + sql,
-                sql.contains("BearbeitungsEnde >"));
-        assertFalse("SQL must not filter by BearbeitungsEnde < when no dates are set: " + sql,
-                sql.contains("BearbeitungsEnde <"));
-        assertFalse("SQL must not use BETWEEN when no dates are set: " + sql,
-                sql.contains("BearbeitungsEnde between"));
     }
 
     @Test
