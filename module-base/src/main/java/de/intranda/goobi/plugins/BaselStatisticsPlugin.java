@@ -79,6 +79,15 @@ public class BaselStatisticsPlugin implements IStatisticPlugin {
     @Setter
     private boolean fullCheck;
 
+    @Getter
+    private ConsistencyResult consistencyResult;
+
+    private transient MasterImageCounter masterImageCounter = new NightlyJobMasterImageCounter();
+
+    void setMasterImageCounter(MasterImageCounter masterImageCounter) {
+        this.masterImageCounter = masterImageCounter;
+    }
+
     public Map<String, List<String>> getCollections() {
         if (collections == null) {
             // first visit, load configuration
@@ -141,6 +150,7 @@ public class BaselStatisticsPlugin implements IStatisticPlugin {
 
     @Override
     public void calculate() {
+        consistencyResult = null;
         dates = new HashSet<>();
         resultList = new ArrayList<>();
         if ("Sammlungen".equals(selectedType)) {
@@ -171,6 +181,28 @@ public class BaselStatisticsPlugin implements IStatisticPlugin {
         }
         calculateStatistics();
         buildTableData();
+        if (isConsistencyCheckEnabled()) {
+            runConsistencyCheck();
+        }
+    }
+
+    private void runConsistencyCheck() {
+        Map<String, List<String>> groups = "Sammlungen".equals(selectedType) ? getCollections() : getColumns();
+        List<String> projects = groups.values().stream().flatMap(List::stream).distinct().toList();
+        if (projects.isEmpty()) {
+            return;
+        }
+        SqlQuery query = buildCandidatesQuery(projects);
+        @SuppressWarnings("unchecked")
+        List<Object> rows = ProcessManager.runSQL(query.sql(), query.paramArray());
+        List<ConsistencyCandidate> candidates = new ArrayList<>();
+        for (Object row : rows) {
+            candidates.add(ConsistencyCandidate.fromRow((Object[]) row));
+        }
+        if (masterImageCounter == null) {
+            masterImageCounter = new NightlyJobMasterImageCounter();
+        }
+        consistencyResult = new ConsistencyChecker(masterImageCounter).check(candidates, fullCheck);
     }
 
     private void calculateStatistics() {
@@ -334,6 +366,39 @@ public class BaselStatisticsPlugin implements IStatisticPlugin {
         return new SqlQuery(sql.toString(), params);
     }
 
+    /**
+     * Candidates for the consistency check: processes of the given projects with at least one page history event in the selected range, together
+     * with their all-time history total.
+     */
+    SqlQuery buildCandidatesQuery(Collection<String> projects) {
+        List<String> distinctProjects = new ArrayList<>(new LinkedHashSet<>(projects));
+        List<Object> params = new ArrayList<>(distinctProjects);
+        StringBuilder sql = new StringBuilder();
+        sql.append("SELECT prozesse.ProzesseID, prozesse.Titel, projekte.titel, prozesse.sortHelperImages, ");
+        sql.append("CAST(SUM(history.numericvalue) AS SIGNED) ");
+        sql.append("FROM prozesse JOIN projekte ON prozesse.ProjekteID = projekte.ProjekteID ");
+        sql.append("JOIN history ON history.processID = prozesse.ProzesseID AND history.type = 3 ");
+        sql.append("WHERE projekte.titel IN (")
+                .append(distinctProjects.stream().map(p -> "?").collect(Collectors.joining(", ")))
+                .append(") ");
+        sql.append("GROUP BY prozesse.ProzesseID, prozesse.Titel, projekte.titel, prozesse.sortHelperImages ");
+        List<String> conditions = new ArrayList<>();
+        if (startDateDate != null) {
+            conditions.add("history.date >= ?");
+            params.add(toLocalDate(startDateDate, 0));
+        }
+        if (endDateDate != null) {
+            conditions.add("history.date < ?");
+            params.add(toLocalDate(endDateDate, 1));
+        }
+        if (conditions.isEmpty()) {
+            conditions.add("history.date IS NOT NULL");
+        }
+        sql.append("HAVING SUM(CASE WHEN ").append(String.join(" AND ", conditions)).append(" THEN 1 ELSE 0 END) > 0 ");
+        sql.append("ORDER BY prozesse.ProzesseID");
+        return new SqlQuery(sql.toString(), params);
+    }
+
     static LocalDate toLocalDate(Date date, int plusDays) {
         return Instant.ofEpochMilli(date.getTime()).atZone(ZoneId.systemDefault()).toLocalDate().plusDays(plusDays);
     }
@@ -461,6 +526,7 @@ public class BaselStatisticsPlugin implements IStatisticPlugin {
         endDateDate = null;
         selectedType = possibleTypes[0];
         resultList = null;
+        consistencyResult = null;
         dates = null;
         tableRows = null;
         tableColumns = null;

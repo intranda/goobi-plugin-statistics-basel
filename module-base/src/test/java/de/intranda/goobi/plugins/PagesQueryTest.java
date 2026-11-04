@@ -89,4 +89,28 @@ public class PagesQueryTest {
     public void toLocalDate_acceptsSqlDate() {
         assertEquals(LocalDate.of(2024, 1, 1), BaselStatisticsPlugin.toLocalDate(Date.valueOf("2024-01-01"), 0));
     }
+
+    @Test
+    public void candidatesQuery_totalIsAllTimeRangeInHaving() {
+        plugin.setStartDateDate(Date.valueOf("2024-01-01"));
+        plugin.setEndDateDate(Date.valueOf("2024-06-30"));
+        SqlQuery q = plugin.buildCandidatesQuery(List.of("ProjektA"));
+        assertTrue(q.sql().contains("JOIN history ON history.processID = prozesse.ProzesseID AND history.type = 3"));
+        assertTrue(q.sql().contains("HAVING SUM(CASE WHEN history.date >= ? AND history.date < ? THEN 1 ELSE 0 END) > 0"));
+        assertEquals(List.of("ProjektA", LocalDate.of(2024, 1, 1), LocalDate.of(2024, 7, 1)), q.params());
+    }
+
+    @Test
+    public void candidatesQuery_noDates_havingOnNotNullDate() {
+        SqlQuery q = plugin.buildCandidatesQuery(List.of("ProjektA"));
+        assertTrue(q.sql().contains("HAVING SUM(CASE WHEN history.date IS NOT NULL THEN 1 ELSE 0 END) > 0"));
+        assertEquals(List.of("ProjektA"), q.params());
+    }
+
+    @Test
+    public void candidatesQuery_deduplicatesProjects() {
+        SqlQuery q = plugin.buildCandidatesQuery(List.of("A", "B", "A"));
+        assertTrue(q.sql().contains("projekte.titel IN (?, ?)"));
+        assertEquals(List.of("A", "B"), q.params());
+    }
 }

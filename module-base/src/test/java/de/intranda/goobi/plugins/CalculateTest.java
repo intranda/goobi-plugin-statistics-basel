@@ -1,7 +1,9 @@
 package de.intranda.goobi.plugins;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import java.nio.file.Files;
@@ -33,6 +35,8 @@ public class CalculateTest {
 
     private String configFolder;
     private List<Object[]> kartauseRows;
+    private List<Object[]> candidateRows;
+    private List<String> candidateQueries;
 
     @BeforeClass
     public static void setUpClass() throws Exception {
@@ -49,6 +53,8 @@ public class CalculateTest {
     public void setUp() throws Exception {
         configFolder = resourcesFolder;
         kartauseRows = new ArrayList<>();
+        candidateRows = new ArrayList<>();
+        candidateQueries = new ArrayList<>();
 
         PowerMock.mockStatic(ConfigurationHelper.class);
         ConfigurationHelper configurationHelper = EasyMock.createMock(ConfigurationHelper.class);
@@ -72,6 +78,9 @@ public class CalculateTest {
             List<Object> rows = new ArrayList<>();
             if (sql.startsWith("SELECT projekte.titel") && List.of(params).contains("Kartause")) {
                 rows.addAll(kartauseRows);
+            } else if (sql.startsWith("SELECT prozesse.ProzesseID")) {
+                candidateQueries.add(sql);
+                rows.addAll(candidateRows);
             }
             return rows;
         };
@@ -145,5 +154,83 @@ public class CalculateTest {
         plugin.calculate();
 
         PowerMock.verify(ProcessManager.class);
+    }
+
+    private static MasterImageCounter fakeCounter(int realCount) {
+        return id -> new MasterImageCounter.CountResult(MasterImageCounter.Status.COUNTED, realCount);
+    }
+
+    @Test
+    public void calculate_checkEnabled_storesResult() {
+        configFolder = resourcesFolder + "check/";
+        kartauseRows.add(row("Kartause", "10", "1", "2024/01"));
+        candidateRows.add(new Object[] { "7", "T", "Kartause", "10", "10" });
+        mockStatics(-1);
+
+        BaselStatisticsPlugin plugin = new BaselStatisticsPlugin();
+        plugin.setMasterImageCounter(fakeCounter(12));
+        plugin.calculate();
+
+        assertFalse(candidateQueries.isEmpty());
+        ConsistencyResult result = plugin.getConsistencyResult();
+        assertNotNull(result);
+        assertEquals(1, result.getWarnings().size());
+        ConsistencyWarning warning = result.getWarnings().get(0);
+        assertEquals(7, warning.getProcessId());
+        assertEquals(10, warning.getHistoryTotal());
+        assertEquals(12, warning.getRealCount());
+        assertEquals(1, result.getCheckedCount());
+    }
+
+    @Test
+    public void calculate_checkDisabled_noCandidateQuery() {
+        configFolder = resourcesFolder + "nocheck/";
+        kartauseRows.add(row("Kartause", "10", "1", "2024/01"));
+        candidateRows.add(new Object[] { "7", "T", "Kartause", "10", "10" });
+        mockStatics(-1);
+
+        BaselStatisticsPlugin plugin = new BaselStatisticsPlugin();
+        plugin.setMasterImageCounter(fakeCounter(12));
+        plugin.calculate();
+
+        assertTrue(candidateQueries.isEmpty());
+        assertNull(plugin.getConsistencyResult());
+    }
+
+    @Test
+    public void calculate_noData_skipsCheck() {
+        configFolder = resourcesFolder + "check/";
+        candidateRows.add(new Object[] { "7", "T", "Kartause", "10", "10" });
+        mockStatics(-1);
+        PowerMock.reset(Helper.class);
+        PowerMock.mockStatic(Helper.class);
+        Helper.setFehlerMeldung("plugin_statistics_basel_error_noData");
+        EasyMock.expectLastCall().once();
+        PowerMock.replay(Helper.class);
+
+        BaselStatisticsPlugin plugin = new BaselStatisticsPlugin();
+        plugin.setMasterImageCounter(fakeCounter(12));
+        plugin.calculate();
+
+        assertNull(plugin.getConsistencyResult());
+        assertTrue(candidateQueries.isEmpty());
+        PowerMock.verify(Helper.class);
+    }
+
+    @Test
+    public void reset_clearsConsistencyResult() {
+        configFolder = resourcesFolder + "check/";
+        kartauseRows.add(row("Kartause", "10", "1", "2024/01"));
+        candidateRows.add(new Object[] { "7", "T", "Kartause", "10", "10" });
+        mockStatics(-1);
+
+        BaselStatisticsPlugin plugin = new BaselStatisticsPlugin();
+        plugin.setMasterImageCounter(fakeCounter(12));
+        plugin.calculate();
+        assertNotNull(plugin.getConsistencyResult());
+
+        plugin.resetStatistics();
+
+        assertNull(plugin.getConsistencyResult());
     }
 }
