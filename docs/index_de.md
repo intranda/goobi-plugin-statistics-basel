@@ -81,8 +81,6 @@ Das Plugin verwendet die Bilderzahl-Historie, die Goobi für jeden Vorgang führ
 - Werden Bilder gelöscht, ist die Veränderung negativ und der Monat verringert sich entsprechend.
 - Wird ein Schritt zurückgesetzt oder eine Korrekturschleife durchlaufen, wird nichts doppelt gezählt, denn nur eine geänderte Bilderzahl erzeugt einen neuen Eintrag.
 
-Die für einen Monat angezeigte Anzahl der Vorgänge ist die Zahl der Vorgänge, deren Bilderzahl sich in diesem Monat geändert hat.
-
 Goobi erfasst die Bilderzahl in den folgenden Situationen:
 
 | Auslöser | Bedingung |
@@ -186,3 +184,4 @@ Da das Plugin die Bilderzahl-Historie auswertet, gelten die folgenden Punkte:
 - **Doppelte Einträge:** Der nächtliche Job entfernt identische doppelte Historieneinträge (gleiches Datum und gleicher Wert) und erfasst die Differenz beim nächsten Lauf erneut, mit einem neuen Datum.
 - **Prozentwerte:** Monate mit negativer Veränderung können zu Prozentwerten unter 0 % oder über 100 % führen.
 - **Gruppennamen:** Kommt ein Gruppenname innerhalb einer Kategorie mehrfach vor, werden diese Gruppen zusammengeführt.
+- **Vergleich zur Vorgängerversion:** Die alte Auswertung verwendete das genaue Abschlussdatum des gewählten Schritts und hatte daher kein Mitternachtsproblem. Dieses Datum wurde jedoch durch Zurücksetzen und Korrekturen überschrieben, und als Seitenzahl galt die aktuelle Bilderzahl des Vorgangs statt der Zahl zum damaligen Zeitpunkt. Die Zahlen für vergangene Zeiträume weichen daher von Berichten ab, die mit der alten Version erstellt wurden.

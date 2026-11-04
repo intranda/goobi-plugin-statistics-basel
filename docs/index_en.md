@@ -84,8 +84,6 @@ The plugin uses the image count history that Goobi keeps for every process. Each
 - If images are deleted, the change is negative, and the month is reduced accordingly.
 - If a step is reset or a correction loop is run, nothing is counted twice, because only a changed number of images produces a new entry.
 
-The number of processes shown for a month is the number of processes whose image count changed in that month.
-
 Goobi records the image count in the following situations:
 
 | Trigger | Condition |
@@ -189,3 +187,4 @@ Because the plugin evaluates the image count history, the following points apply
 - **Duplicate entries:** The nightly job removes identical duplicate history entries (same date and same value) and records the difference again at the next run, with a new date.
 - **Percentages:** Months with a negative change can lead to percentages below 0 % or above 100 %.
 - **Group names:** If a group name occurs more than once within a category, these groups are merged.
+- **Compared to the previous version:** The old evaluation used the exact completion date of the chosen step, so it had no midnight issue. However, that date was overwritten by resets and corrections, and its page count was the process's current image count rather than the count at that time. Therefore numbers for past periods differ from reports made with the old version.
