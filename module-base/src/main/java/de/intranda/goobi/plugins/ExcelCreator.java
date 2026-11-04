@@ -5,6 +5,7 @@ import de.sub.goobi.helper.Helper;
 import jakarta.faces.context.FacesContext;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import lombok.Setter;
 import lombok.extern.log4j.Log4j2;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellAddress;
@@ -27,6 +28,9 @@ public class ExcelCreator {
     private final List<Group> resultList;
     private final Set<String> dates;
     private final String selectedType;
+
+    @Setter
+    private ConsistencyResult consistencyResult;
 
     private final Workbook wb = new XSSFWorkbook();
 
@@ -130,7 +134,56 @@ public class ExcelCreator {
         autoSizeWithBoldCorrection(sheet, 0);
         autoSizeWithBoldCorrection(sheet, 1);
 
+        if (consistencyResult != null) {
+            createWarningsSheet();
+        }
+
         return wb;
+    }
+
+    private void createWarningsSheet() {
+        String prefix = "plugin_statistics_basel_";
+        Sheet warningsSheet = wb.createSheet("warnings");
+        String[] keys = { "processId", "processTitle", "project", "historyTotal", "realCount", "difference" };
+        Row header = warningsSheet.createRow(0);
+        for (int i = 0; i < keys.length; i++) {
+            Cell cell = header.createCell(i, CellType.STRING);
+            cell.setCellValue(Helper.getTranslation(prefix + keys[i]));
+            cell.setCellStyle(buildCellStyle(null, true, false, false));
+        }
+
+        int rowIndex = 1;
+        for (ConsistencyWarning warning : consistencyResult.getWarnings()) {
+            Row row = warningsSheet.createRow(rowIndex++);
+            row.createCell(0, CellType.NUMERIC).setCellValue(warning.getProcessId());
+            row.createCell(1, CellType.STRING).setCellValue(warning.getProcessTitle());
+            row.createCell(2, CellType.STRING).setCellValue(warning.getProjectTitle());
+            row.createCell(3, CellType.NUMERIC).setCellValue(warning.getHistoryTotal());
+            row.createCell(4, CellType.NUMERIC).setCellValue(warning.getRealCount());
+            row.createCell(5, CellType.NUMERIC).setCellValue(warning.getDifference());
+        }
+        if (consistencyResult.getWarnings().isEmpty()) {
+            warningsSheet.createRow(rowIndex++).createCell(0, CellType.STRING).setCellValue(Helper.getTranslation(prefix + "noWarnings"));
+        }
+
+        // empty separator row
+        rowIndex++;
+        if (consistencyResult.getSwappedOutCount() > 0) {
+            Row row = warningsSheet.createRow(rowIndex++);
+            row.createCell(0, CellType.STRING).setCellValue(Helper.getTranslation(prefix + "swappedOut"));
+            row.createCell(1, CellType.NUMERIC).setCellValue(consistencyResult.getSwappedOutCount());
+        }
+        if (!consistencyResult.getNotChecked().isEmpty()) {
+            Row row = warningsSheet.createRow(rowIndex);
+            row.createCell(0, CellType.STRING).setCellValue(Helper.getTranslation(prefix + "notChecked"));
+            row.createCell(1, CellType.STRING).setCellValue(consistencyResult.getNotChecked().stream()
+                    .map(c -> String.valueOf(c.getProcessId()))
+                    .collect(Collectors.joining(", ")));
+        }
+
+        for (int i = 0; i < keys.length; i++) {
+            autoSizeWithBoldCorrection(warningsSheet, i);
+        }
     }
 
     private void applyTopBorderToRow(Sheet sheet, int rowIndex, int firstColumn, int lastColumn) {
@@ -221,10 +274,10 @@ public class ExcelCreator {
             // if no cell above -> this one has to be bold
             Row row = sheet.getRow(cellsPagesSum.getRow());
             currentCell = row.createCell(columnCounter, CellType.FORMULA);
-            currentCell.setCellFormula(
-                    row.getCell(currentCell.getAddress().getColumn() - 1).getAddress().toString() + "/SUM(" + cellsPagesSums.stream()
+            currentCell.setCellFormula("IFERROR("
+                    + row.getCell(currentCell.getAddress().getColumn() - 1).getAddress().toString() + "/SUM(" + cellsPagesSums.stream()
                             .map(CellAddress::toString)
-                            .collect(Collectors.joining(",")) + ")");
+                            .collect(Collectors.joining(",")) + "),0)");
 
             if (lastCell == null || (currentCell.getAddress().getRow() - lastCell.getAddress().getRow()) != 1) {
                 currentCell.setCellStyle(buildCellStyle(getBackgroundColor(), true, true, false));

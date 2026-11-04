@@ -537,6 +537,8 @@ public class BaselStatisticsPlugin implements IStatisticPlugin {
      * public method to allow the export of the entire dataset as Excel file
      */
     public void generateExcelDownload() {
-        new ExcelCreator(resultList, dates, selectedType).execute();
+        ExcelCreator creator = new ExcelCreator(resultList, dates, selectedType);
+        creator.setConsistencyResult(consistencyResult);
+        creator.execute();
     }
 }
