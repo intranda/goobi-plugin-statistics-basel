@@ -72,9 +72,16 @@ public class BaselStatisticsPlugin implements IStatisticPlugin {
     @Getter
     private Set<String> dates;
 
+    private boolean consistencyCheckEnabled;
+    private boolean fullCheckDefault;
+
+    @Getter
+    @Setter
+    private boolean fullCheck;
+
     public Map<String, List<String>> getCollections() {
         if (collections == null) {
-            // first visit, load step names from database, load configuration
+            // first visit, load configuration
             loadConfiguration();
         }
         return collections;
@@ -82,15 +89,27 @@ public class BaselStatisticsPlugin implements IStatisticPlugin {
 
     public Map<String, List<String>> getColumns() {
         if (columns == null) {
-            // first visit, load step names from database, load configuration
+            // first visit, load configuration
             loadConfiguration();
         }
         return columns;
     }
 
+    public boolean isConsistencyCheckEnabled() {
+        if (collections == null) {
+            // first visit, load configuration
+            loadConfiguration();
+        }
+        return consistencyCheckEnabled;
+    }
+
     private void loadConfiguration() {
         XMLConfiguration config = ConfigPlugins.getPluginConfig(title);
         config.setExpressionEngine(new SafeXPathExpressionEngine());
+
+        consistencyCheckEnabled = config.getBoolean("consistencyCheck/@enabled", false);
+        fullCheckDefault = config.getBoolean("consistencyCheck/@fullCheckDefault", false);
+        fullCheck = fullCheckDefault;
 
         collections = new LinkedHashMap<>();
         List<HierarchicalConfiguration> configuredCollections = config.configurationsAt("//category[@name='Sammlungen']/group");
@@ -434,6 +453,10 @@ public class BaselStatisticsPlugin implements IStatisticPlugin {
      * public method to reset the calculated statistics again
      */
     public void resetStatistics() {
+        if (collections == null) {
+            loadConfiguration();
+        }
+        fullCheck = fullCheckDefault;
         startDateDate = null;
         endDateDate = null;
         selectedType = possibleTypes[0];
