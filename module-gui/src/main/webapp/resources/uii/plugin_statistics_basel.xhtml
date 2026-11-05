@@ -88,7 +88,9 @@
 
             <!-- Results -->
             <h:panelGroup styleClass="mt-3 d-block" rendered="#{StatisticalQuestionBean.currentPlugin.resultList != null}">
-                <section:section type="primary">
+                <ui:param name="consistency" value="#{StatisticalQuestionBean.currentPlugin.consistencyResult}" />
+                <ui:param name="problemFound" value="#{consistency != null and consistency.problemFound}" />
+                <section:section type="#{problemFound ? 'hot' : 'primary'}">
                     <section:header
                         icon="table"
                         title="#{msgs.ergebnisse}" />
@@ -99,93 +101,87 @@
                                     id="resultTable"
                                     value="#{StatisticalQuestionBean.currentPlugin.tableRows}"
                                     var="row"
-                                    styleClass="table table-hover table-bordered table-sm"
+                                    styleClass="table table-sm"
                                     rowStyleClass="#{row.separator ? 'stats-basel__row--separator' : (row.bold ? 'stats-basel__row--group' : '')}"
                                     resizableColumns="false">
 
                                     <p:column headerText="#{StatisticalQuestionBean.currentPlugin.selectedType}">
-                                        <ui:fragment rendered="#{row.bold}"><b><h:outputText value="#{row.groupLabel}" /></b></ui:fragment>
-                                        <h:outputText value="#{row.groupLabel}" rendered="#{!row.bold}" />
+                                        <h:outputText value="#{row.groupLabel}" />
                                     </p:column>
 
                                     <p:column headerText="#{msgs.projekte}">
-                                        <ui:fragment rendered="#{row.bold}"><b><h:outputText value="#{row.projectLabel}" /></b></ui:fragment>
-                                        <h:outputText value="#{row.projectLabel}" rendered="#{!row.bold}" />
+                                        <h:outputText value="#{row.projectLabel}" />
                                     </p:column>
 
                                     <p:columns
                                         value="#{StatisticalQuestionBean.currentPlugin.tableColumns}"
                                         var="col"
                                         headerText="#{StatisticalQuestionBean.currentPlugin.columnHeaders[col]}">
-                                        <ui:fragment rendered="#{row.bold}"><b><h:outputText value="#{row.cells[col]}" /></b></ui:fragment>
-                                        <h:outputText value="#{row.cells[col]}" rendered="#{!row.bold}" />
+                                        <h:outputText value="#{row.cells[col]}" />
                                     </p:columns>
 
                                 </p:dataTable>
                             </div>
                         </div>
+
+                        <!-- Consistency check findings, only when something is wrong -->
+                        <ui:fragment rendered="#{problemFound}">
+                            <div class="stats-basel-warnings">
+                                <h3 class="stats-basel-warnings__title">
+                                    <util:icon icon="alert-triangle" />
+                                    <h:outputText value="#{msgs.plugin_statistics_basel_warnings}" />
+                                </h3>
+                                <ui:fragment rendered="#{not empty consistency.warnings}">
+                                    <div class="gw-table stats-basel stats-basel--warnings">
+                                        <div class="gw-table__wrapper">
+                                            <p:dataTable
+                                                id="warningTable"
+                                                value="#{consistency.warnings}"
+                                                var="warning"
+                                                styleClass="table table-sm"
+                                                resizableColumns="false">
+                                                <p:column headerText="#{msgs.plugin_statistics_basel_processId}">
+                                                    <h:outputText value="#{warning.processId}" />
+                                                </p:column>
+                                                <p:column headerText="#{msgs.plugin_statistics_basel_processTitle}">
+                                                    <h:outputText value="#{warning.processTitle}" />
+                                                </p:column>
+                                                <p:column headerText="#{msgs.plugin_statistics_basel_project}">
+                                                    <h:outputText value="#{warning.projectTitle}" />
+                                                </p:column>
+                                                <p:column headerText="#{msgs.plugin_statistics_basel_historyTotal}">
+                                                    <h:outputText value="#{warning.historyTotal}" />
+                                                </p:column>
+                                                <p:column headerText="#{msgs.plugin_statistics_basel_realCount}">
+                                                    <h:outputText value="#{warning.realCount}" />
+                                                </p:column>
+                                                <p:column headerText="#{msgs.plugin_statistics_basel_difference}">
+                                                    <h:outputText value="#{warning.difference}" styleClass="stats-basel__difference" />
+                                                </p:column>
+                                            </p:dataTable>
+                                        </div>
+                                    </div>
+                                </ui:fragment>
+                                <ui:fragment rendered="#{consistency.swappedOutCount > 0}">
+                                    <p class="stats-basel-warnings__note">
+                                        <h:outputText value="#{msgs.plugin_statistics_basel_swappedOut}: #{consistency.swappedOutCount}" />
+                                    </p>
+                                </ui:fragment>
+                                <ui:fragment rendered="#{not empty consistency.notChecked}">
+                                    <p class="stats-basel-warnings__note">
+                                        <h:outputText value="#{msgs.plugin_statistics_basel_notChecked}: " />
+                                        <ui:repeat
+                                            value="#{consistency.notChecked}"
+                                            var="candidate"
+                                            varStatus="status">
+                                            <h:outputText value="#{candidate.processId}#{status.last ? '' : ', '}" />
+                                        </ui:repeat>
+                                    </p>
+                                </ui:fragment>
+                            </div>
+                        </ui:fragment>
                     </section:body>
                 </section:section>
-
-                <ui:fragment rendered="#{StatisticalQuestionBean.currentPlugin.consistencyResult != null}">
-                    <section:section type="primary">
-                        <section:header
-                            icon="alert-triangle"
-                            title="#{msgs.plugin_statistics_basel_warnings}" />
-                        <section:body padding="false">
-                            <div class="gw-table stats-basel">
-                                <div class="gw-table__wrapper">
-                                    <p:dataTable
-                                        id="warningTable"
-                                        value="#{StatisticalQuestionBean.currentPlugin.consistencyResult.warnings}"
-                                        var="warning"
-                                        styleClass="table table-hover table-bordered table-sm"
-                                        resizableColumns="false"
-                                        rendered="#{not empty StatisticalQuestionBean.currentPlugin.consistencyResult.warnings}">
-                                        <p:column headerText="#{msgs.plugin_statistics_basel_processId}">
-                                            <h:outputText value="#{warning.processId}" />
-                                        </p:column>
-                                        <p:column headerText="#{msgs.plugin_statistics_basel_processTitle}">
-                                            <h:outputText value="#{warning.processTitle}" />
-                                        </p:column>
-                                        <p:column headerText="#{msgs.plugin_statistics_basel_project}">
-                                            <h:outputText value="#{warning.projectTitle}" />
-                                        </p:column>
-                                        <p:column headerText="#{msgs.plugin_statistics_basel_historyTotal}">
-                                            <h:outputText value="#{warning.historyTotal}" />
-                                        </p:column>
-                                        <p:column headerText="#{msgs.plugin_statistics_basel_realCount}">
-                                            <h:outputText value="#{warning.realCount}" />
-                                        </p:column>
-                                        <p:column headerText="#{msgs.plugin_statistics_basel_difference}">
-                                            <h:outputText value="#{warning.difference}" />
-                                        </p:column>
-                                    </p:dataTable>
-                                </div>
-                            </div>
-                            <h:outputText
-                                styleClass="d-block p-3"
-                                value="#{msgs.plugin_statistics_basel_noWarnings}"
-                                rendered="#{empty StatisticalQuestionBean.currentPlugin.consistencyResult.warnings}" />
-                            <ui:fragment rendered="#{StatisticalQuestionBean.currentPlugin.consistencyResult.swappedOutCount > 0}">
-                                <p class="px-3 pt-2">
-                                    <h:outputText value="#{msgs.plugin_statistics_basel_swappedOut}: #{StatisticalQuestionBean.currentPlugin.consistencyResult.swappedOutCount}" />
-                                </p>
-                            </ui:fragment>
-                            <ui:fragment rendered="#{not empty StatisticalQuestionBean.currentPlugin.consistencyResult.notChecked}">
-                                <p class="px-3 pt-2">
-                                    <h:outputText value="#{msgs.plugin_statistics_basel_notChecked}: " />
-                                    <ui:repeat
-                                        value="#{StatisticalQuestionBean.currentPlugin.consistencyResult.notChecked}"
-                                        var="candidate"
-                                        varStatus="status">
-                                        <h:outputText value="#{candidate.processId}#{status.last ? '' : ', '}" />
-                                    </ui:repeat>
-                                </p>
-                            </ui:fragment>
-                        </section:body>
-                    </section:section>
-                </ui:fragment>
 
                 <div class="form-actions">
                     <button

@@ -1,83 +1,35 @@
-/* ── Kill PrimeFaces nested scroll container ── */
+/* ── Shared table look: horizontal rules only, quiet header, tabular numbers ── */
+
+/* Kill PrimeFaces nested scroll container */
 .stats-basel .ui-datatable-tablewrapper {
     overflow: visible !important;
 }
 
 .stats-basel table {
     width: auto;
+    min-width: 100%;
+    margin: 0;
     table-layout: auto !important;
     border-collapse: separate !important;
     border-spacing: 0;
+    font-variant-numeric: tabular-nums;
 }
 
 .stats-basel th,
 .stats-basel td {
     white-space: nowrap;
-    border: 1px solid var(--clr-neutral-300, #dee2e6) !important;
-}
-
-.stats-basel th + th,
-.stats-basel td + td {
-    border-left: none !important;
-}
-
-.stats-basel tbody tr + tr:not(.stats-basel__row--separator) td {
-    border-top: none !important;
-}
-
-.stats-basel tbody tr:first-child td {
-    border-top: none !important;
-}
-
-.stats-basel tbody tr.stats-basel__row--separator + tr:not(.stats-basel__row--separator) td {
-    border-top: 1px solid var(--clr-neutral-300, #dee2e6) !important;
-}
-
-.stats-basel th:nth-child(n+3),
-.stats-basel td:nth-child(n+3) {
-    text-align: right;
-}
-
-.stats-basel__row--group td,
-.stats-basel__row--group td b {
-    font-weight: 900;
-}
-
-.stats-basel__row--separator td {
+    padding: 0.4rem 0.75rem !important;
     border: none !important;
-    height: 0.75rem;
-    padding: 0;
+    border-bottom: 1px solid var(--clr-neutral-200, #eee) !important;
+    background-color: #fff;
+    vertical-align: middle;
 }
 
-.stats-basel th:nth-child(1),
-.stats-basel td:nth-child(1) {
-    position: sticky;
-    left: 0;
-    z-index: 2;
-    box-sizing: border-box;
-    min-width: 180px;
-    max-width: 180px;
-    background-color: #fff !important;
-}
-
-.stats-basel th:nth-child(2),
-.stats-basel td:nth-child(2) {
-    position: sticky;
-    left: 180px;
-    z-index: 2;
-    box-sizing: border-box;
-    min-width: 200px;
-    background-color: #fff !important;
-}
-
-.stats-basel thead th:nth-child(1),
-.stats-basel thead th:nth-child(2) {
-    z-index: 3;
-    background-color: var(--clr-neutral-200, #eee) !important;
-}
-
-.stats-basel tbody tr:hover td {
-    background-color: #f8f8f8 !important;
+.stats-basel thead th {
+    background-color: var(--clr-neutral-100, #f8f8f8) !important;
+    border-bottom: 2px solid var(--clr-neutral-300, #ccc) !important;
+    font-weight: 600;
+    color: var(--clr-neutral-600, #666);
 }
 
 .stats-basel td:focus,
@@ -85,7 +37,97 @@
     outline: none !important;
 }
 
-.stats-basel__row--separator td:nth-child(1),
-.stats-basel__row--separator td:nth-child(2) {
+.stats-basel tbody tr:hover td {
+    background-color: var(--clr-neutral-100, #f8f8f8) !important;
+}
+
+/* ── Result table ── */
+
+/* Month columns are numbers */
+.stats-basel:not(.stats-basel--warnings) th:nth-child(n+3),
+.stats-basel:not(.stats-basel--warnings) td:nth-child(n+3) {
+    text-align: right;
+}
+
+/* Group / total rows: tinted and bold, with a stronger rule above */
+.stats-basel__row--group td {
+    font-weight: 700;
+    background-color: var(--clr-neutral-200, #eee) !important;
+    border-top: 1px solid var(--clr-neutral-300, #ccc) !important;
+    border-bottom-color: var(--clr-neutral-300, #ccc) !important;
+}
+
+.stats-basel tbody tr.stats-basel__row--group:hover td {
+    background-color: var(--clr-neutral-210, #ddd) !important;
+}
+
+/* Separator rows: plain gap between groups */
+.stats-basel tbody tr.stats-basel__row--separator td,
+.stats-basel tbody tr.stats-basel__row--separator:hover td {
+    height: 1rem;
+    padding: 0 !important;
+    border: none !important;
     background-color: #fff !important;
+}
+
+/* Sticky label columns when the months scroll horizontally */
+.stats-basel:not(.stats-basel--warnings) th:nth-child(1),
+.stats-basel:not(.stats-basel--warnings) td:nth-child(1) {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    box-sizing: border-box;
+    min-width: 180px;
+    max-width: 180px;
+}
+
+.stats-basel:not(.stats-basel--warnings) th:nth-child(2),
+.stats-basel:not(.stats-basel--warnings) td:nth-child(2) {
+    position: sticky;
+    left: 180px;
+    z-index: 2;
+    box-sizing: border-box;
+    min-width: 200px;
+    box-shadow: inset -1px 0 0 var(--clr-neutral-300, #ccc);
+}
+
+.stats-basel:not(.stats-basel--warnings) thead th:nth-child(1),
+.stats-basel:not(.stats-basel--warnings) thead th:nth-child(2) {
+    z-index: 3;
+}
+
+/* ── Consistency findings inside the result box ── */
+
+.stats-basel-warnings {
+    border-top: 2px solid var(--clr-box-hot, #e51400);
+    padding-bottom: 0.5rem;
+}
+
+.stats-basel-warnings__title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0.75rem 0.75rem 0.5rem;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--clr-box-hot, #e51400);
+}
+
+.stats-basel-warnings__note {
+    margin: 0;
+    padding: 0.5rem 0.75rem 0;
+}
+
+/* ID, history total, real count, difference are numbers */
+.stats-basel--warnings th:nth-child(1),
+.stats-basel--warnings td:nth-child(1),
+.stats-basel--warnings th:nth-child(n+4),
+.stats-basel--warnings td:nth-child(n+4) {
+    text-align: right;
+}
+
+.stats-basel__difference {
+    font-weight: 700;
+    color: var(--clr-box-hot, #e51400);
 }
