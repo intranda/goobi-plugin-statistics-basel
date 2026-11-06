@@ -1,133 +1,93 @@
-/* ── Shared table look: horizontal rules only, quiet header, tabular numbers ── */
+/* Proposed slim plugin CSS: the table look comes from Goobi's standard
+   "table table-hover table-bordered table-sm" inside .gw-table.
+   Only functional rules remain here. */
 
-/* Kill PrimeFaces nested scroll container */
+/* Let the gw-table wrapper do the horizontal scrolling, not PrimeFaces */
 .scanned-pages .ui-datatable-tablewrapper {
-    overflow: visible !important;
+    overflow: visible;
 }
 
 .scanned-pages table {
     width: auto;
     min-width: 100%;
-    margin: 0;
-    table-layout: auto !important;
-    border-collapse: separate !important;
-    border-spacing: 0;
-    font-variant-numeric: tabular-nums;
 }
 
 .scanned-pages th,
 .scanned-pages td {
     white-space: nowrap;
-    padding: 0.4rem 0.75rem !important;
-    border: none !important;
-    border-bottom: 1px solid var(--clr-neutral-200, #eee) !important;
-    background-color: #fff;
-    vertical-align: middle;
 }
 
-.scanned-pages thead th {
-    background-color: var(--clr-neutral-100, #f8f8f8) !important;
-    border-bottom: 2px solid var(--clr-neutral-300, #ccc) !important;
-    font-weight: 600;
-    color: var(--clr-neutral-600, #666);
-}
-
-.scanned-pages td:focus,
-.scanned-pages th:focus {
-    outline: none !important;
-}
-
-.scanned-pages tbody tr:hover td {
-    background-color: var(--clr-neutral-100, #f8f8f8) !important;
-}
-
-/* ── Result table ── */
-
-/* Month columns are numbers */
-.scanned-pages:not(.scanned-pages--warnings) th:nth-child(n+3),
-.scanned-pages:not(.scanned-pages--warnings) td:nth-child(n+3) {
+/* Month, percent and total columns are numbers */
+.scanned-pages--results th:nth-child(n+3),
+.scanned-pages--results td:nth-child(n+3) {
     text-align: right;
 }
 
-/* Group / total rows: tinted and bold, with a stronger rule above */
-.scanned-pages__row--group td {
-    font-weight: 700;
-    background-color: var(--clr-neutral-200, #eee) !important;
-    border-top: 1px solid var(--clr-neutral-300, #ccc) !important;
-    border-bottom-color: var(--clr-neutral-300, #ccc) !important;
+/* Group and total rows */
+.scanned-pages__row--group > td {
+    font-weight: bold;
 }
 
-.scanned-pages tbody tr.scanned-pages__row--group:hover td {
-    background-color: var(--clr-neutral-210, #ddd) !important;
-}
-
-/* Separator rows: plain gap between groups */
-.scanned-pages tbody tr.scanned-pages__row--separator td,
-.scanned-pages tbody tr.scanned-pages__row--separator:hover td {
-    height: 1rem;
+/* Spacer between groups */
+.scanned-pages__row--separator > td {
+    height: 0.75rem;
     padding: 0 !important;
-    border: none !important;
-    background-color: #fff !important;
+    border-inline-width: 0 !important;
 }
 
-/* Sticky label columns when the months scroll horizontally */
-.scanned-pages:not(.scanned-pages--warnings) th:nth-child(1),
-.scanned-pages:not(.scanned-pages--warnings) td:nth-child(1) {
+/* Label columns stay visible while the months scroll sideways.
+   Collapsed borders do not stick, so the right edge is drawn as a shadow,
+   combined with Bootstrap's own hover shadow. */
+.scanned-pages--results th:nth-child(1),
+.scanned-pages--results td:nth-child(1),
+.scanned-pages--results th:nth-child(2),
+.scanned-pages--results td:nth-child(2) {
     position: sticky;
-    left: 0;
-    z-index: 2;
+    z-index: 1;
     box-sizing: border-box;
+}
+
+.scanned-pages--results th:nth-child(1),
+.scanned-pages--results td:nth-child(1) {
+    left: 0;
     min-width: 180px;
     max-width: 180px;
 }
 
-.scanned-pages:not(.scanned-pages--warnings) th:nth-child(2),
-.scanned-pages:not(.scanned-pages--warnings) td:nth-child(2) {
-    position: sticky;
+.scanned-pages--results th:nth-child(2),
+.scanned-pages--results td:nth-child(2) {
     left: 180px;
-    z-index: 2;
-    box-sizing: border-box;
     min-width: 200px;
-    box-shadow: inset -1px 0 0 var(--clr-neutral-300, #ccc);
+    box-shadow:
+        inset -1px 0 0 var(--clr-neutral-300),
+        inset 0 0 0 9999px var(--bs-table-bg-state, var(--bs-table-bg-type, var(--bs-table-accent-bg)));
 }
 
-.scanned-pages:not(.scanned-pages--warnings) thead th:nth-child(1),
-.scanned-pages:not(.scanned-pages--warnings) thead th:nth-child(2) {
-    z-index: 3;
+/* Consistency warnings: own red box below the results (gap from Goobi's .flow).
+   The body is padded, so the table sits inset with a full border: it reads as
+   information in tabular form, not as part of the statistics. */
+.box .scanned-pages--findings th:first-child,
+.box .scanned-pages--findings td:first-child {
+    border-left: 1px solid var(--clr-neutral-300);
 }
 
-/* ── Consistency findings inside the result box ── */
-
-.scanned-pages-warnings {
-    border-top: 2px solid var(--clr-box-hot, #e51400);
-    padding-bottom: 0.5rem;
+.box .scanned-pages--findings th:last-child,
+.box .scanned-pages--findings td:last-child {
+    border-right: 1px solid var(--clr-neutral-300);
 }
 
-.scanned-pages-warnings__title {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin: 0;
-    padding: 0.75rem 0.75rem 0.5rem;
-    font-size: 1rem;
-    font-weight: 600;
-    color: var(--clr-box-hot, #e51400);
-}
-
-.scanned-pages-warnings__note {
-    margin: 0;
-    padding: 0.5rem 0.75rem 0;
-}
-
-/* ID, history total, real count, difference are numbers */
-.scanned-pages--warnings th:nth-child(1),
-.scanned-pages--warnings td:nth-child(1),
-.scanned-pages--warnings th:nth-child(n+4),
-.scanned-pages--warnings td:nth-child(n+4) {
+.scanned-pages--findings th:nth-child(1),
+.scanned-pages--findings td:nth-child(1),
+.scanned-pages--findings th:nth-child(n+4),
+.scanned-pages--findings td:nth-child(n+4) {
     text-align: right;
 }
 
+.scanned-pages-findings__note {
+    margin: 0.75rem 0 0;
+}
+
 .scanned-pages__difference {
-    font-weight: 700;
-    color: var(--clr-box-hot, #e51400);
+    font-weight: bold;
+    color: var(--clr-box-hot);
 }

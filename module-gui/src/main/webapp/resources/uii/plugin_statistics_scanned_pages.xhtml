@@ -90,55 +90,58 @@
             <h:panelGroup styleClass="mt-3 d-block" rendered="#{StatisticalQuestionBean.currentPlugin.resultList != null}">
                 <ui:param name="consistency" value="#{StatisticalQuestionBean.currentPlugin.consistencyResult}" />
                 <ui:param name="problemFound" value="#{consistency != null and consistency.problemFound}" />
-                <section:section type="#{problemFound ? 'hot' : 'primary'}">
-                    <section:header
-                        icon="table"
-                        title="#{msgs.ergebnisse}" />
-                    <section:body padding="false">
-                        <div class="gw-table scanned-pages">
-                            <div class="gw-table__wrapper">
-                                <p:dataTable
-                                    id="resultTable"
-                                    value="#{StatisticalQuestionBean.currentPlugin.tableRows}"
-                                    var="row"
-                                    styleClass="table table-sm"
-                                    rowStyleClass="#{row.separator ? 'scanned-pages__row--separator' : (row.bold ? 'scanned-pages__row--group' : '')}"
-                                    resizableColumns="false">
+                <div class="flow">
+                    <section:section type="primary">
+                        <section:header
+                            icon="table"
+                            title="#{msgs.ergebnisse}" />
+                        <section:body padding="false">
+                            <div class="gw-table scanned-pages scanned-pages--results">
+                                <div class="gw-table__wrapper">
+                                    <p:dataTable
+                                        id="resultTable"
+                                        value="#{StatisticalQuestionBean.currentPlugin.tableRows}"
+                                        var="row"
+                                        tableStyleClass="table table-hover table-bordered table-sm"
+                                        rowStyleClass="#{row.separator ? 'scanned-pages__row--separator' : (row.bold ? 'scanned-pages__row--group' : '')}"
+                                        resizableColumns="false">
 
-                                    <p:column headerText="#{StatisticalQuestionBean.currentPlugin.selectedType}">
-                                        <h:outputText value="#{row.groupLabel}" />
-                                    </p:column>
+                                        <p:column headerText="#{StatisticalQuestionBean.currentPlugin.selectedType}">
+                                            <h:outputText value="#{row.groupLabel}" />
+                                        </p:column>
 
-                                    <p:column headerText="#{msgs.projekte}">
-                                        <h:outputText value="#{row.projectLabel}" />
-                                    </p:column>
+                                        <p:column headerText="#{msgs.projekte}">
+                                            <h:outputText value="#{row.projectLabel}" />
+                                        </p:column>
 
-                                    <p:columns
-                                        value="#{StatisticalQuestionBean.currentPlugin.tableColumns}"
-                                        var="col"
-                                        headerText="#{StatisticalQuestionBean.currentPlugin.columnHeaders[col]}">
-                                        <h:outputText value="#{row.cells[col]}" />
-                                    </p:columns>
+                                        <p:columns
+                                            value="#{StatisticalQuestionBean.currentPlugin.tableColumns}"
+                                            var="col"
+                                            headerText="#{StatisticalQuestionBean.currentPlugin.columnHeaders[col]}">
+                                            <h:outputText value="#{row.cells[col]}" />
+                                        </p:columns>
 
-                                </p:dataTable>
+                                    </p:dataTable>
+                                </div>
                             </div>
-                        </div>
+                        </section:body>
+                    </section:section>
 
-                        <!-- Consistency check findings, only when something is wrong -->
-                        <ui:fragment rendered="#{problemFound}">
-                            <div class="scanned-pages-warnings">
-                                <h3 class="scanned-pages-warnings__title">
-                                    <util:icon icon="alert-triangle" />
-                                    <h:outputText value="#{msgs.plugin_statistics_scanned_pages_warnings}" />
-                                </h3>
+                    <!-- Consistency check findings, only when something is wrong -->
+                    <ui:fragment rendered="#{problemFound}">
+                        <section:section type="hot">
+                            <section:header
+                                icon="alert-triangle"
+                                title="#{msgs.plugin_statistics_scanned_pages_warnings}" />
+                            <section:body padding="true">
                                 <ui:fragment rendered="#{not empty consistency.warnings}">
-                                    <div class="gw-table scanned-pages scanned-pages--warnings">
+                                    <div class="gw-table scanned-pages scanned-pages--findings">
                                         <div class="gw-table__wrapper">
                                             <p:dataTable
                                                 id="warningTable"
                                                 value="#{consistency.warnings}"
                                                 var="warning"
-                                                styleClass="table table-sm"
+                                                tableStyleClass="table table-hover table-bordered table-sm"
                                                 resizableColumns="false">
                                                 <p:column headerText="#{msgs.plugin_statistics_scanned_pages_processId}">
                                                     <h:outputText value="#{warning.processId}" />
@@ -163,12 +166,12 @@
                                     </div>
                                 </ui:fragment>
                                 <ui:fragment rendered="#{consistency.swappedOutCount > 0}">
-                                    <p class="scanned-pages-warnings__note">
+                                    <p class="scanned-pages-findings__note">
                                         <h:outputText value="#{msgs.plugin_statistics_scanned_pages_swappedOut}: #{consistency.swappedOutCount}" />
                                     </p>
                                 </ui:fragment>
                                 <ui:fragment rendered="#{not empty consistency.notChecked}">
-                                    <p class="scanned-pages-warnings__note">
+                                    <p class="scanned-pages-findings__note">
                                         <h:outputText value="#{msgs.plugin_statistics_scanned_pages_notChecked}: " />
                                         <ui:repeat
                                             value="#{consistency.notChecked}"
@@ -178,10 +181,10 @@
                                         </ui:repeat>
                                     </p>
                                 </ui:fragment>
-                            </div>
-                        </ui:fragment>
-                    </section:body>
-                </section:section>
+                            </section:body>
+                        </section:section>
+                    </ui:fragment>
+                </div>
 
                 <div class="form-actions">
                     <button
