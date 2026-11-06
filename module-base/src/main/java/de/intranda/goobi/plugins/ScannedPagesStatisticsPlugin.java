@@ -159,9 +159,6 @@ public class ScannedPagesStatisticsPlugin implements IStatisticPlugin {
         return "/uii/plugin_statistics_scanned_pages.xhtml";
     }
 
-    /**
-     * Generate a list of headers for easier request of specific columns
-     */
     public ScannedPagesStatisticsPlugin() {
     }
 
@@ -442,8 +439,6 @@ public class ScannedPagesStatisticsPlugin implements IStatisticPlugin {
         columnHeaders.put("gesamt_pages", language.totalLabel());
         tableColumns.add("gesamt_pct");
         columnHeaders.put("gesamt_pct", "%");
-
-
 
         int grandTotal = resultList.stream()
                 .flatMap(g -> g.getTotalValues().stream())

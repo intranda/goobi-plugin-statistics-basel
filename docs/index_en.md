@@ -196,4 +196,4 @@ This plugin is the former Basel statistics plugin under a new name. The old name
 2. Rename the configuration file `plugin_intranda_statistics_basel.xml` to `plugin_intranda_statistics_scanned_pages.xml`.
 3. Assign the new right `Plugin_statistics_scanned_pages` to the user groups. The old right `Plugin_statistics_basel` is not evaluated any more.
 
-An existing configuration works unchanged. The categories `Sammlungen` and `Säulen` appear as before, in the order of the file. One difference: group names that occur more than once within a category are now merged. Until now only one of these groups was kept. The numbers for such groups can therefore be higher than before.
+An existing configuration works unchanged. The order of the choices and the pre-selected choice now follow the order of the categories in the configuration file (previously `Sammlungen` always came first and was pre-selected), and every `<category>` in the file is offered as a choice. One difference: group names that occur more than once within a category are now merged. Until now only one of these groups was kept. The numbers for such groups can therefore be higher than before.

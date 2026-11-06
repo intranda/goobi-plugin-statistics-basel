@@ -31,12 +31,14 @@ public record OutputLanguage(Locale locale, String totalLabel, String projectsLa
      * Creates the output language for a user interface locale.
      *
      * @param uiLocale locale of the user interface, only its language is used
-     * @param translate resolves a message key; null, blank or the key itself leads to an English fallback
+     * @param translate resolves a message key; null, blank or the key itself leads to a fallback label, German for German and English otherwise
      * @return the output language
      */
     public static OutputLanguage forLanguage(Locale uiLocale, Function<String, String> translate) {
+        boolean german = Locale.GERMAN.getLanguage().equals(uiLocale.getLanguage());
         return new OutputLanguage(Locale.of(uiLocale.getLanguage()),
-                label(translate, TOTAL_KEY, "Total"), label(translate, PROJECTS_KEY, "Projects"));
+                label(translate, TOTAL_KEY, german ? GERMAN.totalLabel() : "Total"),
+                label(translate, PROJECTS_KEY, german ? GERMAN.projectsLabel() : "Projects"));
     }
 
     /**

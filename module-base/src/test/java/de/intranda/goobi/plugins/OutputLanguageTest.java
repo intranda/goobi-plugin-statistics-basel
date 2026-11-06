@@ -52,4 +52,11 @@ public class OutputLanguageTest {
         assertEquals("Total", language.totalLabel());
         assertEquals("Projects", language.projectsLabel());
     }
+
+    @Test
+    public void swissGermanWithoutKeys_usesGermanLabels() {
+        OutputLanguage language = OutputLanguage.forLanguage(Locale.forLanguageTag("de-CH"), k -> k);
+        assertEquals("Gesamt", language.totalLabel());
+        assertEquals("Projekte", language.projectsLabel());
+    }
 }

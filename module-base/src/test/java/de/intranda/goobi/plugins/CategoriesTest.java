@@ -90,7 +90,7 @@ public class CategoriesTest {
     }
 
     @Test
-    public void basel_defaultIsFirstCategory() {
+    public void twoCategories_defaultIsFirstCategory() {
         ScannedPagesStatisticsPlugin plugin = new ScannedPagesStatisticsPlugin();
 
         assertEquals(List.of("Sammlungen", "Säulen"), plugin.getPossibleTypes());
