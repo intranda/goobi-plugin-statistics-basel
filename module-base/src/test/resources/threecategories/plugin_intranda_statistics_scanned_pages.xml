@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<config_plugin>
+    <consistencyCheck enabled="false" fullCheckDefault="false" />
+    <category name="A">
+        <group name="G1">
+            <project>Kartause</project>
+        </group>
+    </category>
+    <category name="Säulen">
+        <group name="S1">
+            <project>Kartause</project>
+        </group>
+    </category>
+    <category name="X &amp; Y">
+        <group name="XY1">
+            <project>Kartause</project>
+        </group>
+    </category>
+    <category name="A">
+        <group name="G2">
+            <project>Kartause</project>
+        </group>
+    </category>
+    <category>
+        <group name="N1">
+            <project>Kartause</project>
+        </group>
+    </category>
+    <category name="">
+        <group name="N2">
+            <project>Kartause</project>
+        </group>
+    </category>
+</config_plugin>

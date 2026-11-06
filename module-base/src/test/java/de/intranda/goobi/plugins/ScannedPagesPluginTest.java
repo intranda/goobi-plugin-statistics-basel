@@ -79,7 +79,7 @@ public class ScannedPagesPluginTest {
     public void testReadCollections() {
         ScannedPagesStatisticsPlugin plugin = new ScannedPagesStatisticsPlugin();
 
-        Map<String, List<String>> fixture = plugin.getCollections();
+        Map<String, List<String>> fixture = plugin.getCategories().get("Sammlungen");
         assertNotNull(fixture);
         assertEquals(3, fixture.size());
         assertNull(fixture.get("not existing"));
@@ -95,7 +95,7 @@ public class ScannedPagesPluginTest {
     public void testReadColumns() {
         ScannedPagesStatisticsPlugin plugin = new ScannedPagesStatisticsPlugin();
 
-        Map<String, List<String>> fixture = plugin.getColumns();
+        Map<String, List<String>> fixture = plugin.getCategories().get("Säulen");
         assertNotNull(fixture);
         assertEquals(4, fixture.size());
         assertNull(fixture.get("not existing"));

@@ -47,15 +47,11 @@ public class ScannedPagesStatisticsPlugin implements IStatisticPlugin {
     @Setter
     private Date endDateDate;
 
-    private Map<String, List<String>> collections;
-    private Map<String, List<String>> columns;
+    /** category name -> group name -> projects, in configuration order; null until the configuration is loaded */
+    private Map<String, Map<String, List<String>>> categories;
 
-    @Getter
-    private final String[] possibleTypes = { "Sammlungen", "Säulen" };
-
-    @Getter
     @Setter
-    private String selectedType = possibleTypes[0];
+    private String selectedType;
 
     @Getter
     private List<Group> resultList;
@@ -88,24 +84,28 @@ public class ScannedPagesStatisticsPlugin implements IStatisticPlugin {
         this.masterImageCounter = masterImageCounter;
     }
 
-    public Map<String, List<String>> getCollections() {
-        if (collections == null) {
+    public Map<String, Map<String, List<String>>> getCategories() {
+        if (categories == null) {
             // first visit, load configuration
             loadConfiguration();
         }
-        return collections;
+        return categories;
     }
 
-    public Map<String, List<String>> getColumns() {
-        if (columns == null) {
+    public List<String> getPossibleTypes() {
+        return new ArrayList<>(getCategories().keySet());
+    }
+
+    public String getSelectedType() {
+        if (categories == null) {
             // first visit, load configuration
             loadConfiguration();
         }
-        return columns;
+        return selectedType;
     }
 
     public boolean isConsistencyCheckEnabled() {
-        if (collections == null) {
+        if (categories == null) {
             // first visit, load configuration
             loadConfiguration();
         }
@@ -120,20 +120,28 @@ public class ScannedPagesStatisticsPlugin implements IStatisticPlugin {
         fullCheckDefault = config.getBoolean("consistencyCheck/@fullCheckDefault", false);
         fullCheck = fullCheckDefault;
 
-        collections = new LinkedHashMap<>();
-        List<HierarchicalConfiguration> configuredCollections = config.configurationsAt("//category[@name='Sammlungen']/group");
-        for (HierarchicalConfiguration group : configuredCollections) {
-            String groupName = group.getString("@name");
-            List<String> projects = Arrays.asList(group.getStringArray("/project"));
-            collections.put(groupName, projects);
+        Map<String, Map<String, List<String>>> loaded = new LinkedHashMap<>();
+        for (HierarchicalConfiguration category : config.configurationsAt("category")) {
+            String categoryName = category.getString("@name");
+            if (categoryName == null || categoryName.isBlank()) {
+                log.warn("Skipping a category without a name in the configuration of {}", title);
+                continue;
+            }
+            Map<String, List<String>> groups = loaded.computeIfAbsent(categoryName, k -> new LinkedHashMap<>());
+            for (HierarchicalConfiguration group : category.configurationsAt("group")) {
+                String groupName = group.getString("@name");
+                List<String> projects = groups.computeIfAbsent(groupName, k -> new ArrayList<>());
+                for (String project : group.getStringArray("project")) {
+                    if (!projects.contains(project)) {
+                        projects.add(project);
+                    }
+                }
+            }
         }
+        categories = loaded;
 
-        columns = new LinkedHashMap<>();
-        List<HierarchicalConfiguration> configuredColumns = config.configurationsAt("//category[@name='Säulen']/group");
-        for (HierarchicalConfiguration group : configuredColumns) {
-            String groupName = group.getString("@name");
-            List<String> projects = Arrays.asList(group.getStringArray("/project"));
-            columns.put(groupName, projects);
+        if (selectedType == null && !categories.isEmpty()) {
+            selectedType = categories.keySet().iterator().next();
         }
     }
 
@@ -153,25 +161,22 @@ public class ScannedPagesStatisticsPlugin implements IStatisticPlugin {
         consistencyResult = null;
         dates = new HashSet<>();
         resultList = new ArrayList<>();
-        if ("Sammlungen".equals(selectedType)) {
-            for (String col : getCollections().keySet()) {
-                List<String> projects = collections.get(col);
-
-                Group group = getValuesFromDatabase(projects);
-                group.setName(col);
-                resultList.add(group);
-            }
-        } else if ("Säulen".equals(selectedType)) {
-            for (String col : getColumns().keySet()) {
-                List<String> projects = columns.get(col);
-                Group group = getValuesFromDatabase(projects);
-                group.setName(col);
-                resultList.add(group);
-            }
-        } else {
+        Map<String, Map<String, List<String>>> allCategories = getCategories();
+        if (allCategories.isEmpty()) {
+            Helper.setFehlerMeldung("plugin_statistics_scanned_pages_error_noCategory");
+            resultList = null;
+            return;
+        }
+        Map<String, List<String>> groups = allCategories.get(selectedType);
+        if (groups == null) {
             Helper.setFehlerMeldung("plugin_statistics_scanned_pages_error_invalidType");
             resultList = null;
             return;
+        }
+        for (Map.Entry<String, List<String>> entry : groups.entrySet()) {
+            Group group = getValuesFromDatabase(entry.getValue());
+            group.setName(entry.getKey());
+            resultList.add(group);
         }
         // check if data is found
         if (resultList.stream().mapToLong(group -> group.getValues().size()).sum() == 0) {
@@ -187,7 +192,7 @@ public class ScannedPagesStatisticsPlugin implements IStatisticPlugin {
     }
 
     private void runConsistencyCheck() {
-        Map<String, List<String>> groups = "Sammlungen".equals(selectedType) ? getCollections() : getColumns();
+        Map<String, List<String>> groups = getCategories().get(selectedType);
         List<String> projects = groups.values().stream().flatMap(List::stream).distinct().toList();
         if (projects.isEmpty()) {
             return;
@@ -277,12 +282,7 @@ public class ScannedPagesStatisticsPlugin implements IStatisticPlugin {
 
     private void addEmptyObjectToMissingProjects(Group key, List<Interval> tempIntervals, ListIterator<Interval> intervalListIterator,
             Interval currentSmallest) {
-        List<String> projectNames;
-        if (Objects.equals(selectedType, possibleTypes[0])) {
-            projectNames = getCollections().get(key.getName());
-        } else {
-            projectNames = getColumns().get(key.getName());
-        }
+        List<String> projectNames = getCategories().get(selectedType).get(key.getName());
         boolean foundName = false;
         for (String projectName : projectNames) {
             foundName = false;
@@ -518,13 +518,13 @@ public class ScannedPagesStatisticsPlugin implements IStatisticPlugin {
      * public method to reset the calculated statistics again
      */
     public void resetStatistics() {
-        if (collections == null) {
+        if (categories == null) {
             loadConfiguration();
         }
         fullCheck = fullCheckDefault;
         startDateDate = null;
         endDateDate = null;
-        selectedType = possibleTypes[0];
+        selectedType = categories.isEmpty() ? null : categories.keySet().iterator().next();
         resultList = null;
         consistencyResult = null;
         dates = null;
