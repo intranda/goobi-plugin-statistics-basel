@@ -1,7 +1,7 @@
 ---
-title: Basel Statistiken
-identifier: intranda_statistics_basel
-description: Statistik-Plugin zur projektübergreifenden Auswertung von Digitalisierungsleistungen nach Sammlungen oder thematischen Säulen
+title: Gescannte Seiten pro Monat
+identifier: intranda_statistics_scanned_pages
+description: Statistik-Plugin zur projektübergreifenden Auswertung von Digitalisierungsleistungen nach frei konfigurierbaren Kategorien
 published: true
 keywords:
     - Goobi workflow
@@ -10,16 +10,16 @@ keywords:
 ---
 
 ## Einführung
-Dieses Statistik-Plugin ermöglicht die Auswertung von Digitalisierungsleistungen über mehrere Goobi-Projekte hinweg. Es zählt dabei nicht abgeschlossene Arbeitsschritte, sondern die Veränderung der Anzahl der Master-Bilder pro Monat, die aus der Bilderzahl-Historie der Vorgänge ermittelt wird. Die Ergebnisse werden gruppiert nach konfigurierbaren Sammlungen oder thematischen Säulen als Tabelle dargestellt, die für jeden Monat die Anzahl der digitalisierten Seiten und den prozentualen Anteil ausweist. Die Ergebnisse können zusätzlich als Excel-Datei heruntergeladen werden.
+Dieses Statistik-Plugin ermöglicht die Auswertung von Digitalisierungsleistungen über mehrere Goobi-Projekte hinweg. Es zählt dabei nicht abgeschlossene Arbeitsschritte, sondern die Veränderung der Anzahl der Master-Bilder pro Monat, die aus der Bilderzahl-Historie der Vorgänge ermittelt wird. Die Ergebnisse werden gruppiert nach frei konfigurierbaren Kategorien, die aus benannten Projektgruppen bestehen, als Tabelle dargestellt, die für jeden Monat die Anzahl der digitalisierten Seiten und den prozentualen Anteil ausweist. Die Ergebnisse können zusätzlich als Excel-Datei heruntergeladen werden.
 
 
 ## Installation
 Um das Plugin nutzen zu können, müssen folgende Dateien installiert werden:
 
 ```bash
-/opt/digiverso/goobi/plugins/statistics/plugin-statistics-basel-base.jar
-/opt/digiverso/goobi/plugins/GUI/plugin-statistics-basel-gui.jar
-/opt/digiverso/goobi/config/plugin_intranda_statistics_basel.xml
+/opt/digiverso/goobi/plugins/statistics/plugin-statistics-scanned-pages-base.jar
+/opt/digiverso/goobi/plugins/GUI/plugin-statistics-scanned-pages-gui.jar
+/opt/digiverso/goobi/config/plugin_intranda_statistics_scanned_pages.xml
 ```
 
 
@@ -32,15 +32,15 @@ Damit ein Nutzer das Plugin verwenden kann, muss seine Nutzergruppe über die fo
 
 | Berechtigung | Beschreibung |
 |---|---|
-| `Plugin_statistics_basel` | Ermöglicht den Zugriff auf das Basel-Statistik-Plugin und die Auswertung projektübergreifender Digitalisierungsleistungen. |
+| `Plugin_statistics_scanned_pages` | Ermöglicht den Zugriff auf das Plugin `Gescannte Seiten pro Monat` und die Auswertung projektübergreifender Digitalisierungsleistungen. |
 | `Statistics_Menu` | Blendet das Menü `Statistik` ein. Ohne diese Rolle ist das Plugin nicht erreichbar. |
 | `Statistics_Plugins` | Blendet innerhalb des Menüs `Statistik` die Statistik-Plugins ein. |
 
-Um die Rollen einer Nutzergruppe zuzuweisen, öffnen Sie die Goobi-Verwaltungsoberfläche und navigieren Sie zu `Administration` > `Benutzergruppen`. Wählen Sie die gewünschte Gruppe aus oder legen Sie eine neue an. Die beiden Rollen `Statistikmenü` und `Statistikplugins` lassen sich direkt aus der Liste der verfügbaren Rechte übernehmen. Die plugin-eigene Rolle `Plugin_statistics_basel` tragen Sie in das Feld `Individuelles Recht hinzufügen` ein und bestätigen die Eingabe:
+Um die Rollen einer Nutzergruppe zuzuweisen, öffnen Sie die Goobi-Verwaltungsoberfläche und navigieren Sie zu `Administration` > `Benutzergruppen`. Wählen Sie die gewünschte Gruppe aus oder legen Sie eine neue an. Die beiden Rollen `Statistikmenü` und `Statistikplugins` lassen sich direkt aus der Liste der verfügbaren Rechte übernehmen. Die plugin-eigene Rolle `Plugin_statistics_scanned_pages` tragen Sie in das Feld `Individuelles Recht hinzufügen` ein und bestätigen die Eingabe:
 
 ![Zuweisung der benötigten Rollen an eine Benutzergruppe](screen2_de.png)
 
-Nach dem Speichern erscheint die Rolle in der Liste der zugewiesenen Rechte. Da für individuell vergebene Rechte keine Übersetzung hinterlegt ist, wird sie dort als `rights_Plugin_statistics_basel` angezeigt.
+Nach dem Speichern erscheint die Rolle in der Liste der zugewiesenen Rechte. Da für individuell vergebene Rechte keine Übersetzung hinterlegt ist, wird sie dort als `rights_Plugin_statistics_scanned_pages` angezeigt.
 
 Bitte beachten Sie, dass Nutzer mit Superadmin-Status sämtliche Rechteprüfungen umgehen. Für sie ist das Plugin auch dann sichtbar, wenn die Rolle nicht zugewiesen wurde.
 
@@ -54,7 +54,7 @@ Im Bereich `Auswahl` legen Sie fest, was ausgewertet werden soll:
 |---|---|
 | `Zeitraum von` | Optional. Begrenzt die Auswertung auf Änderungen, die ab diesem Datum erfasst wurden. |
 | `Zeitraum bis` | Optional. Begrenzt die Auswertung auf Änderungen, die bis zu diesem Datum erfasst wurden. Der gesamte Tag wird mit einbezogen. |
-| `Typ` | Pflichtfeld. Bestimmt, nach welcher der beiden konfigurierten Kategorien gruppiert wird: `Sammlungen` oder `Säulen`. |
+| `Typ` | Pflichtfeld. Bestimmt, nach welcher der konfigurierten Kategorien gruppiert wird. Jede Kategorie ist eine Auswahlmöglichkeit, in der Reihenfolge der Konfiguration. Die erste ist vorausgewählt. |
 
 Ist die Konsistenzprüfung in der Konfiguration aktiviert, enthält der Bereich `Auswahl` zusätzlich das Kontrollkästchen `Vollständige Konsistenzprüfung (zählt die Dateien aller Vorgänge)`. Es wird im Abschnitt [Konsistenzprüfung](#konsistenzprüfung) beschrieben.
 
@@ -62,17 +62,20 @@ Beide Datumsfelder sind unabhängig voneinander verwendbar, und beide Datumsanga
 
 Die Monatsspalten zeigen, wie viele Master-Bilder in dem jeweiligen Monat hinzugekommen sind. Die Auswertung hängt nicht von Arbeitsschritten ab: Es spielt keine Rolle, welcher Schritt abgeschlossen wurde oder wie oft Schritte erneut durchlaufen wurden.
 
-### Auswertung nach Sammlungen
-Bei der Auswahl `Sammlungen` werden die Projekte gemäß der Kategorie `Sammlungen` aus der Konfigurationsdatei gruppiert. Jede Gruppe erscheint als fett gedruckte Zeile mit den summierten Werten, darunter stehen die einzelnen Projekte der Gruppe. Für jeden Monat werden die Seitenzahl und der prozentuale Anteil am Gesamtvolumen des jeweiligen Monats ausgewiesen. Die Spalte `Gesamt` am rechten Rand summiert über den gewählten Zeitraum.
+### Auswertung nach Kategorie
+Die unter `Typ` gewählte Kategorie bestimmt, wie die Projekte gruppiert werden. Jede Gruppe erscheint als fett gedruckte Zeile mit den summierten Werten, darunter stehen die einzelnen Projekte der Gruppe. Für jeden Monat werden die Seitenzahl und der prozentuale Anteil am Gesamtvolumen des jeweiligen Monats ausgewiesen. Die Spalte `Gesamt` am rechten Rand summiert über den gewählten Zeitraum.
 
-![Auswertung nach Sammlungen](screen3_de.png)
+![Auswertung nach Kategorie](screen3_de.png)
 
-### Auswertung nach Säulen
-Die Auswahl `Säulen` wertet dieselben Daten aus, gruppiert sie jedoch nach der Kategorie `Säulen`. Da ein Projekt in beiden Kategorien unterschiedlichen Gruppen zugeordnet sein kann, lässt sich derselbe Datenbestand auf diesem Weg aus zwei Blickwinkeln betrachten — etwa einmal nach Materialart und einmal nach strategischer Zuordnung.
+Da ein Projekt in jeder Kategorie unterschiedlichen Gruppen zugeordnet sein kann, lässt sich derselbe Datenbestand durch den Wechsel des `Typs` aus mehreren Blickwinkeln betrachten — etwa einmal nach Materialart und einmal nach organisatorischer Zuordnung.
 
-![Auswertung nach Säulen](screen4_de.png)
+![Auswertung mit einer anderen Kategorie](screen4_de.png)
 
 Unterhalb der Tabelle steht die gesamte Auswertung über die Schaltfläche `Excel herunterladen` als Excel-Datei zur Verfügung.
+
+### Sprache der Ausgabe
+Die Monatsnamen, die Bezeichnung der Summe, die Überschrift der Projektspalte und die Zahlenformate richten sich nach der Sprache der Goobi-Oberfläche. Das gilt für die Seite genauso wie für die Excel-Datei. `Deutsch (CH)` formatiert Zahlen wie `Deutsch`. Für alle anderen Sprachen als Deutsch und Englisch werden die englischen Bezeichnungen angezeigt. Die Namen von Kategorien, Gruppen und Projekten werden genau so angezeigt, wie sie in der Konfiguration stehen, und nie übersetzt.
+
 
 ### Wie Seiten gezählt werden
 Das Plugin verwendet die Bilderzahl-Historie, die Goobi für jeden Vorgang führt. Jedes Mal, wenn Goobi eine Änderung der Anzahl der Master-Bilder eines Vorgangs erfasst, wird die Differenz zum zuvor erfassten Stand zusammen mit dem Datum gespeichert. Das Plugin summiert diese Differenzen pro Projekt und Monat. Ein Monat zeigt daher die Nettoveränderung der Anzahl der Master-Bilder:
@@ -103,7 +106,7 @@ Die Prüfung arbeitet in zwei Modi:
 - **Standardprüfung:** Es werden nur Vorgänge gezählt, bei denen die erfasste Summe von der im Vorgang hinterlegten Bilderzahl abweicht. Das ist schnell, findet aber keine Abweichungen, wenn beide Werte zufällig übereinstimmen.
 - **Vollständige Prüfung:** Es werden alle Vorgänge der Auswertung gezählt. Der Modus wird über das Kontrollkästchen `Vollständige Konsistenzprüfung (zählt die Dateien aller Vorgänge)` gewählt. Der Startwert des Kontrollkästchens wird über den Parameter `fullCheckDefault` festgelegt.
 
-Die Warnungen erscheinen unterhalb der Ergebnistabelle im Abschnitt `Konsistenzwarnungen`. Die Tabelle enthält die Vorgangs-ID, den Titel, das Projekt, die erfasste Summe, die tatsächliche Anzahl und die Differenz. Wird nichts gefunden, erscheint ein entsprechender Hinweis. Zwei weitere Hinweise können erscheinen:
+Die Warnungen erscheinen in einem eigenen roten Kasten `Konsistenzwarnungen` unterhalb der Ergebnisse. Der Kasten erscheint nur, wenn die Prüfung etwas findet. Er enthält eine Tabelle mit der Vorgangs-ID, dem Titel, dem Projekt, der erfassten Summe, der tatsächlichen Anzahl und der Differenz. Zwei weitere Hinweise können im Kasten erscheinen:
 
 - die Anzahl der Vorgänge, die ausgelagert sind und deshalb nicht geprüft wurden,
 - die Vorgänge, die wegen eines Fehlers nicht geprüft werden konnten. Die Ursache wird in das Goobi-Log geschrieben.
@@ -116,47 +119,46 @@ Die Prüfung verändert keine Daten und schreibt nicht in die Historie. Wie der 
 
 
 ## Konfiguration
-Die Konfiguration des Plugins erfolgt in der Datei `plugin_intranda_statistics_basel.xml` wie hier aufgezeigt:
+Die Konfiguration des Plugins erfolgt in der Datei `plugin_intranda_statistics_scanned_pages.xml` wie hier aufgezeigt:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <config_plugin>
-    <!-- optional, beide Werte sind standardmäßig false -->
+    <!-- optional, both values default to false: enabled switches on the consistency check (counts files, may create image folders),
+         fullCheckDefault pre-selects the full check that counts the files of every process -->
     <consistencyCheck enabled="false" fullCheckDefault="false" />
-    <category name="Sammlungen">
-        <group name="Gruppe 1">
-            <project>Projekt A</project>
-            <project>Projekt B</project>
-            <project>Projekt C</project>
+    <category name="Collections">
+        <group name="Manuscripts">
+            <project>Manuscripts A</project>
+            <project>Manuscripts B</project>
         </group>
-        <group name="Gruppe 2">
-            <project>Projekt D</project>
-            <project>Projekt E</project>
-            <project>Projekt F</project>
+        <group name="Prints">
+            <project>Prints A</project>
+            <project>Prints B</project>
+            <project>Prints C</project>
         </group>
-        <group name="Gruppe 3">
-            <project>Projekt G</project>
-            <project>Projekt H</project>
+        <group name="Photographs">
+            <project>Photographs A</project>
+            <project>Photographs B</project>
         </group>
     </category>
-    <category name="Säulen">
-        <group name="Säule 1">
-            <project>Projekt A</project>
-            <project>Projekt B</project>
-            <project>Projekt C</project>
-            <project>Projekt D</project>
-            <project>Projekt E</project>
+    <category name="Departments">
+        <group name="Special collections">
+            <project>Manuscripts A</project>
+            <project>Manuscripts B</project>
+            <project>Photographs A</project>
+            <project>Photographs B</project>
         </group>
-        <group name="Säule 2">
-            <project>Projekt F</project>
-            <project>Projekt G</project>
-        </group>
-        <group name="Säule 3">
-            <project>Projekt H</project>
+        <group name="Library">
+            <project>Prints A</project>
+            <project>Prints B</project>
+            <project>Prints C</project>
         </group>
     </category>
 </config_plugin>
 ```
+
+Es können beliebig viele Einträge `category` konfiguriert werden. Jeder wird unter `Typ` zu einer Auswahlmöglichkeit, in der Reihenfolge der Konfiguration, und die erste ist vorausgewählt. Kategorien, Gruppen und Projekte werden so angezeigt, wie sie konfiguriert sind. Mehrfach vorkommende Gruppennamen innerhalb einer Kategorie werden zusammengeführt: Die Projekte werden in der Reihenfolge der Konfiguration ergänzt, und jedes Projekt wird nur einmal gezählt. Mehrfach vorkommende Kategorienamen werden auf die gleiche Weise zusammengeführt. Eine Kategorie ohne `name` wird übersprungen. Ist gar keine Kategorie konfiguriert, zeigt das Plugin eine Fehlermeldung an.
 
 Die folgende Tabelle enthält eine Zusammenstellung der Parameter und ihrer Beschreibungen:
 
@@ -165,8 +167,8 @@ Parameter               | Erläuterung
 `consistencyCheck`       | Optional. Konfiguriert die Konsistenzprüfung. Fehlt das Element, ist die Prüfung deaktiviert.
 `enabled`               | Attribut von `consistencyCheck`. Aktiviert die Konsistenzprüfung, wenn der Wert `true` lautet. Standard ist `false`.
 `fullCheckDefault`      | Attribut von `consistencyCheck`. Legt fest, ob das Kontrollkästchen `Vollständige Konsistenzprüfung` beim Öffnen oder Zurücksetzen der Seite angehakt ist. Standard ist `false`.
-`category`              | Definiert eine Anzeigevariante. Der Wert des Attributs `name` muss entweder `Sammlungen` oder `Säulen` lauten, da diese fest im Plugin verankert sind.
-`group`                 | Fasst mehrere Projekte zu einer benannten Gruppe zusammen. Der Wert des Attributs `name` wird in der Tabelle als Gruppenbezeichnung angezeigt.
+`category`              | Definiert eine Kategorie, die unter `Typ` zur Auswahl angeboten wird. Der Wert des Attributs `name` ist die Bezeichnung der Auswahlmöglichkeit. Es sind beliebig viele Kategorien möglich.
+`group`                 | Fasst mehrere Projekte zu einer benannten Gruppe zusammen. Der Wert des Attributs `name` wird in der Tabelle als Gruppenbezeichnung angezeigt. Gruppen mit gleichem Namen innerhalb einer Kategorie werden zusammengeführt.
 `project`               | Gibt den genauen Namen eines Goobi-Projekts an, das zur übergeordneten Gruppe gehört. Der Name muss exakt mit dem Projektnamen in Goobi übereinstimmen.
 
 Die Projektnamen sind die häufigste Fehlerquelle: Stimmt ein Eintrag `<project>` nicht exakt mit einem in Goobi vorhandenen Projekt überein, so wird er bei der Auswertung stillschweigend übergangen. Sind alle Einträge einer Gruppe betroffen, bleibt die Tabelle ohne Fehlermeldung leer. Prüfen Sie in diesem Fall die Schreibweise der Projektnamen unter `Administration` > `Projekte`.
@@ -183,5 +185,15 @@ Da das Plugin die Bilderzahl-Historie auswertet, gelten die folgenden Punkte:
 - **Verschobene Vorgänge:** Wird ein Vorgang in ein anderes Projekt verschoben, wandern alle seine vergangenen Monate mit.
 - **Doppelte Einträge:** Der nächtliche Job entfernt identische doppelte Historieneinträge (gleiches Datum und gleicher Wert) und erfasst die Differenz beim nächsten Lauf erneut, mit einem neuen Datum.
 - **Prozentwerte:** Monate mit negativer Veränderung können zu Prozentwerten unter 0 % oder über 100 % führen.
-- **Gruppennamen:** Kommt ein Gruppenname innerhalb einer Kategorie mehrfach vor, werden diese Gruppen zusammengeführt.
+- **Gruppennamen:** Kommt ein Gruppenname innerhalb einer Kategorie mehrfach vor, werden diese Gruppen zusammengeführt. Das Gleiche gilt für mehrfach vorkommende Kategorienamen.
 - **Vergleich zur Vorgängerversion:** Die alte Auswertung verwendete das genaue Abschlussdatum des gewählten Schritts und hatte daher kein Mitternachtsproblem. Dieses Datum wurde jedoch durch Zurücksetzen und Korrekturen überschrieben, und als Seitenzahl galt die aktuelle Bilderzahl des Vorgangs statt der Zahl zum damaligen Zeitpunkt. Die Zahlen für vergangene Zeiträume weichen daher von Berichten ab, die mit der alten Version erstellt wurden.
+
+
+## Umstieg vom Basel-Statistik-Plugin
+Dieses Plugin ist das frühere Basel-Statistik-Plugin unter neuem Namen. Die alten Namen werden nicht mehr unterstützt, daher sind folgende Schritte nötig:
+
+1. Entfernen Sie die alten Dateien `plugin-statistics-basel-base.jar` und `plugin-statistics-basel-gui.jar` und installieren Sie die neuen Dateien `plugin-statistics-scanned-pages-base.jar` und `plugin-statistics-scanned-pages-gui.jar` (siehe [Installation](#installation)).
+2. Benennen Sie die Konfigurationsdatei `plugin_intranda_statistics_basel.xml` in `plugin_intranda_statistics_scanned_pages.xml` um.
+3. Weisen Sie den Nutzergruppen das neue Recht `Plugin_statistics_scanned_pages` zu. Das alte Recht `Plugin_statistics_basel` wird nicht mehr ausgewertet.
+
+Eine bestehende Konfiguration funktioniert unverändert. Die Kategorien `Sammlungen` und `Säulen` erscheinen wie bisher, in der Reihenfolge der Datei. Ein Unterschied: Gruppennamen, die innerhalb einer Kategorie mehrfach vorkommen, werden jetzt zusammengeführt. Bisher blieb nur eine dieser Gruppen erhalten. Die Zahlen für solche Gruppen können daher höher ausfallen als bisher.
