@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<config_plugin>
+    <!-- optional, both values default to false: enabled switches on the consistency check (counts files, may create image folders),
+         fullCheckDefault pre-selects the full check that counts the files of every process -->
+    <consistencyCheck enabled="false" fullCheckDefault="false" />
+    <category name="Collections">
+        <group name="Manuscripts">
+            <project>Manuscripts A</project>
+            <project>Manuscripts B</project>
+        </group>
+        <group name="Prints">
+            <project>Prints A</project>
+            <project>Prints B</project>
+            <project>Prints C</project>
+        </group>
+        <group name="Photographs">
+            <project>Photographs A</project>
+            <project>Photographs B</project>
+        </group>
+    </category>
+    <category name="Departments">
+        <group name="Special collections">
+            <project>Manuscripts A</project>
+            <project>Manuscripts B</project>
+            <project>Photographs A</project>
+            <project>Photographs B</project>
+        </group>
+        <group name="Library">
+            <project>Prints A</project>
+            <project>Prints B</project>
+            <project>Prints C</project>
+        </group>
+    </category>
+</config_plugin>

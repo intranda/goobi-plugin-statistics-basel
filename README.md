@@ -1,4 +1,4 @@
-# Goobi workflow Plugin: goobi-plugin-statistics-basel
+# Goobi workflow Plugin: goobi-plugin-statistics-scanned-pages
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://goobi.io/logo_goobi_workflow_dark.png">
@@ -15,11 +15,11 @@ More information about the functionality of this plugin and the complete documen
 
 Detail                      | Description
 --------------------------- | ----------------------
-**Plugin identifier**       | intranda_statistics_basel
+**Plugin identifier**       | intranda_statistics_scanned_pages
 **Plugin type**             | statistics
 **Licence**                 | GPL 2.0 or newer
-**Documentation (German)**  | https://docs.goobi.io/de/workflow/plugins/statistics/goobi-plugin-statistics-basel
-**Documentation (English)** | https://docs.goobi.io/en/workflow/plugins/statistics/goobi-plugin-statistics-basel
+**Documentation (German)**  | https://docs.goobi.io/de/workflow/plugins/statistics/goobi-plugin-statistics-scanned-pages
+**Documentation (English)** | https://docs.goobi.io/en/workflow/plugins/statistics/goobi-plugin-statistics-scanned-pages
 
 ## Goobi details
 

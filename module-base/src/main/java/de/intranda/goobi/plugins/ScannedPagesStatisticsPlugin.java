@@ -23,11 +23,11 @@ import java.util.stream.Collectors;
 
 @Log4j2
 @PluginImplementation
-public class BaselStatisticsPlugin implements IStatisticPlugin {
+public class ScannedPagesStatisticsPlugin implements IStatisticPlugin {
 
     private static final long serialVersionUID = -4521526253463061214L;
     @Getter
-    private String title = "intranda_statistics_basel";
+    private String title = "intranda_statistics_scanned_pages";
     @Getter
     private PluginType type = PluginType.Statistics;
 
@@ -139,13 +139,13 @@ public class BaselStatisticsPlugin implements IStatisticPlugin {
 
     @Override
     public String getGui() {
-        return "/uii/plugin_statistics_basel.xhtml";
+        return "/uii/plugin_statistics_scanned_pages.xhtml";
     }
 
     /**
      * Generate a list of headers for easier request of specific columns
      */
-    public BaselStatisticsPlugin() {
+    public ScannedPagesStatisticsPlugin() {
     }
 
     @Override
@@ -169,13 +169,13 @@ public class BaselStatisticsPlugin implements IStatisticPlugin {
                 resultList.add(group);
             }
         } else {
-            Helper.setFehlerMeldung("plugin_statistics_basel_error_invalidType");
+            Helper.setFehlerMeldung("plugin_statistics_scanned_pages_error_invalidType");
             resultList = null;
             return;
         }
         // check if data is found
         if (resultList.stream().mapToLong(group -> group.getValues().size()).sum() == 0) {
-            Helper.setFehlerMeldung("plugin_statistics_basel_error_noData");
+            Helper.setFehlerMeldung("plugin_statistics_scanned_pages_error_noData");
             resultList = null;
             return;
         }

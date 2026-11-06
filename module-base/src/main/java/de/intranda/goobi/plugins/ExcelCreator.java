@@ -142,7 +142,7 @@ public class ExcelCreator {
     }
 
     private void createWarningsSheet() {
-        String prefix = "plugin_statistics_basel_";
+        String prefix = "plugin_statistics_scanned_pages_";
         Sheet warningsSheet = wb.createSheet("warnings");
         String[] keys = { "processId", "processTitle", "project", "historyTotal", "realCount", "difference" };
         Row header = warningsSheet.createRow(0);

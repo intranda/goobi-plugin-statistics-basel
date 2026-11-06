@@ -53,7 +53,7 @@ public class ConsistencyConfigTest {
     @Test
     public void config_readsEnabledAndFullCheckDefault() {
         configFolder = resourcesFolder + "check/";
-        BaselStatisticsPlugin plugin = new BaselStatisticsPlugin();
+        ScannedPagesStatisticsPlugin plugin = new ScannedPagesStatisticsPlugin();
 
         assertTrue(plugin.isConsistencyCheckEnabled());
         assertTrue(plugin.isFullCheck());
@@ -62,7 +62,7 @@ public class ConsistencyConfigTest {
     @Test
     public void config_missingElement_bothFalse() {
         configFolder = resourcesFolder + "nocheck/";
-        BaselStatisticsPlugin plugin = new BaselStatisticsPlugin();
+        ScannedPagesStatisticsPlugin plugin = new ScannedPagesStatisticsPlugin();
 
         assertFalse(plugin.isConsistencyCheckEnabled());
         assertFalse(plugin.isFullCheck());
@@ -71,7 +71,7 @@ public class ConsistencyConfigTest {
     @Test
     public void reset_restoresFullCheckDefault() {
         configFolder = resourcesFolder + "check/";
-        BaselStatisticsPlugin plugin = new BaselStatisticsPlugin();
+        ScannedPagesStatisticsPlugin plugin = new ScannedPagesStatisticsPlugin();
 
         plugin.isConsistencyCheckEnabled();
         plugin.setFullCheck(false);

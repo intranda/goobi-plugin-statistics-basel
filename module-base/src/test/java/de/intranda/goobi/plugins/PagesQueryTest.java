@@ -15,11 +15,11 @@ import org.junit.Test;
 
 public class PagesQueryTest {
 
-    private BaselStatisticsPlugin plugin;
+    private ScannedPagesStatisticsPlugin plugin;
 
     @Before
     public void setUp() {
-        plugin = new BaselStatisticsPlugin();
+        plugin = new ScannedPagesStatisticsPlugin();
     }
 
     @Test
@@ -82,12 +82,12 @@ public class PagesQueryTest {
     @Test
     public void toLocalDate_acceptsPlainUtilDate() {
         java.util.Date d = new GregorianCalendar(2024, Calendar.JUNE, 30, 15, 0).getTime();
-        assertEquals(LocalDate.of(2024, 7, 1), BaselStatisticsPlugin.toLocalDate(d, 1));
+        assertEquals(LocalDate.of(2024, 7, 1), ScannedPagesStatisticsPlugin.toLocalDate(d, 1));
     }
 
     @Test
     public void toLocalDate_acceptsSqlDate() {
-        assertEquals(LocalDate.of(2024, 1, 1), BaselStatisticsPlugin.toLocalDate(Date.valueOf("2024-01-01"), 0));
+        assertEquals(LocalDate.of(2024, 1, 1), ScannedPagesStatisticsPlugin.toLocalDate(Date.valueOf("2024-01-01"), 0));
     }
 
     @Test

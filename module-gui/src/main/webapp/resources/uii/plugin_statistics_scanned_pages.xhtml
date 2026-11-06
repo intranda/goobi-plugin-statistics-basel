@@ -9,13 +9,13 @@
     xmlns:form="http://goobi.io/form"
     xmlns:section="http://goobi.io/section">
 
-    <h:outputStylesheet name="uii/plugin_statistics_basel.css" />
+    <h:outputStylesheet name="uii/plugin_statistics_scanned_pages.css" />
 
     <!-- Permission check -->
-    <util:missing-rights rights="Plugin_statistics_basel" />
+    <util:missing-rights rights="Plugin_statistics_scanned_pages" />
     <h:form
         id="form"
-        rendered="#{LoginForm.hasRole('Plugin_statistics_basel')}"
+        rendered="#{LoginForm.hasRole('Plugin_statistics_scanned_pages')}"
         onkeypress="submitOnEnter(event);">
 
             <!-- Filter -->
@@ -58,7 +58,7 @@
                     </form:field>
 
                     <ui:fragment rendered="#{StatisticalQuestionBean.currentPlugin.consistencyCheckEnabled}">
-                        <form:field label="#{msgs.plugin_statistics_basel_fullCheck}">
+                        <form:field label="#{msgs.plugin_statistics_scanned_pages_fullCheck}">
                             <div class="form-control border-0">
                                 <h:selectBooleanCheckbox
                                     id="fullCheck"
@@ -95,14 +95,14 @@
                         icon="table"
                         title="#{msgs.ergebnisse}" />
                     <section:body padding="false">
-                        <div class="gw-table stats-basel">
+                        <div class="gw-table scanned-pages">
                             <div class="gw-table__wrapper">
                                 <p:dataTable
                                     id="resultTable"
                                     value="#{StatisticalQuestionBean.currentPlugin.tableRows}"
                                     var="row"
                                     styleClass="table table-sm"
-                                    rowStyleClass="#{row.separator ? 'stats-basel__row--separator' : (row.bold ? 'stats-basel__row--group' : '')}"
+                                    rowStyleClass="#{row.separator ? 'scanned-pages__row--separator' : (row.bold ? 'scanned-pages__row--group' : '')}"
                                     resizableColumns="false">
 
                                     <p:column headerText="#{StatisticalQuestionBean.currentPlugin.selectedType}">
@@ -126,13 +126,13 @@
 
                         <!-- Consistency check findings, only when something is wrong -->
                         <ui:fragment rendered="#{problemFound}">
-                            <div class="stats-basel-warnings">
-                                <h3 class="stats-basel-warnings__title">
+                            <div class="scanned-pages-warnings">
+                                <h3 class="scanned-pages-warnings__title">
                                     <util:icon icon="alert-triangle" />
-                                    <h:outputText value="#{msgs.plugin_statistics_basel_warnings}" />
+                                    <h:outputText value="#{msgs.plugin_statistics_scanned_pages_warnings}" />
                                 </h3>
                                 <ui:fragment rendered="#{not empty consistency.warnings}">
-                                    <div class="gw-table stats-basel stats-basel--warnings">
+                                    <div class="gw-table scanned-pages scanned-pages--warnings">
                                         <div class="gw-table__wrapper">
                                             <p:dataTable
                                                 id="warningTable"
@@ -140,36 +140,36 @@
                                                 var="warning"
                                                 styleClass="table table-sm"
                                                 resizableColumns="false">
-                                                <p:column headerText="#{msgs.plugin_statistics_basel_processId}">
+                                                <p:column headerText="#{msgs.plugin_statistics_scanned_pages_processId}">
                                                     <h:outputText value="#{warning.processId}" />
                                                 </p:column>
-                                                <p:column headerText="#{msgs.plugin_statistics_basel_processTitle}">
+                                                <p:column headerText="#{msgs.plugin_statistics_scanned_pages_processTitle}">
                                                     <h:outputText value="#{warning.processTitle}" />
                                                 </p:column>
-                                                <p:column headerText="#{msgs.plugin_statistics_basel_project}">
+                                                <p:column headerText="#{msgs.plugin_statistics_scanned_pages_project}">
                                                     <h:outputText value="#{warning.projectTitle}" />
                                                 </p:column>
-                                                <p:column headerText="#{msgs.plugin_statistics_basel_historyTotal}">
+                                                <p:column headerText="#{msgs.plugin_statistics_scanned_pages_historyTotal}">
                                                     <h:outputText value="#{warning.historyTotal}" />
                                                 </p:column>
-                                                <p:column headerText="#{msgs.plugin_statistics_basel_realCount}">
+                                                <p:column headerText="#{msgs.plugin_statistics_scanned_pages_realCount}">
                                                     <h:outputText value="#{warning.realCount}" />
                                                 </p:column>
-                                                <p:column headerText="#{msgs.plugin_statistics_basel_difference}">
-                                                    <h:outputText value="#{warning.difference}" styleClass="stats-basel__difference" />
+                                                <p:column headerText="#{msgs.plugin_statistics_scanned_pages_difference}">
+                                                    <h:outputText value="#{warning.difference}" styleClass="scanned-pages__difference" />
                                                 </p:column>
                                             </p:dataTable>
                                         </div>
                                     </div>
                                 </ui:fragment>
                                 <ui:fragment rendered="#{consistency.swappedOutCount > 0}">
-                                    <p class="stats-basel-warnings__note">
-                                        <h:outputText value="#{msgs.plugin_statistics_basel_swappedOut}: #{consistency.swappedOutCount}" />
+                                    <p class="scanned-pages-warnings__note">
+                                        <h:outputText value="#{msgs.plugin_statistics_scanned_pages_swappedOut}: #{consistency.swappedOutCount}" />
                                     </p>
                                 </ui:fragment>
                                 <ui:fragment rendered="#{not empty consistency.notChecked}">
-                                    <p class="stats-basel-warnings__note">
-                                        <h:outputText value="#{msgs.plugin_statistics_basel_notChecked}: " />
+                                    <p class="scanned-pages-warnings__note">
+                                        <h:outputText value="#{msgs.plugin_statistics_scanned_pages_notChecked}: " />
                                         <ui:repeat
                                             value="#{consistency.notChecked}"
                                             var="candidate"

@@ -36,7 +36,7 @@ import de.sub.goobi.helper.Helper;
 @PowerMockIgnore({ "javax.management.*", "javax.net.ssl.*", "jdk.internal.reflect.*", "java.text.*" })
 public class ExcelWarningsSheetTest {
 
-    private static final String PREFIX = "plugin_statistics_basel_";
+    private static final String PREFIX = "plugin_statistics_scanned_pages_";
 
     private static String resourcesFolder;
 

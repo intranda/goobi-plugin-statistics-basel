@@ -41,7 +41,7 @@ import de.sub.goobi.helper.Helper;
 @RunWith(PowerMockRunner.class)
 @PrepareForTest({ ConfigurationHelper.class, Helper.class })
 @PowerMockIgnore({ "javax.management.*", "javax.net.ssl.*", "jdk.internal.reflect.*", "java.text.*" })
-public class BaselPluginTest {
+public class ScannedPagesPluginTest {
 
     private static String resourcesFolder;
 
@@ -77,7 +77,7 @@ public class BaselPluginTest {
 
     @Test
     public void testReadCollections() {
-        BaselStatisticsPlugin plugin = new BaselStatisticsPlugin();
+        ScannedPagesStatisticsPlugin plugin = new ScannedPagesStatisticsPlugin();
 
         Map<String, List<String>> fixture = plugin.getCollections();
         assertNotNull(fixture);
@@ -93,7 +93,7 @@ public class BaselPluginTest {
 
     @Test
     public void testReadColumns() {
-        BaselStatisticsPlugin plugin = new BaselStatisticsPlugin();
+        ScannedPagesStatisticsPlugin plugin = new ScannedPagesStatisticsPlugin();
 
         Map<String, List<String>> fixture = plugin.getColumns();
         assertNotNull(fixture);
@@ -200,7 +200,7 @@ public class BaselPluginTest {
 
     @Test
     public void testResetStatisticsKeepsSelectedTypeValid() {
-        BaselStatisticsPlugin plugin = new BaselStatisticsPlugin();
+        ScannedPagesStatisticsPlugin plugin = new ScannedPagesStatisticsPlugin();
         plugin.setSelectedType("Säulen");
 
         plugin.resetStatistics();

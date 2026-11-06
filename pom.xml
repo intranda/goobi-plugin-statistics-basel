@@ -8,7 +8,7 @@
     <relativePath/>
   </parent>
   <groupId>io.goobi.workflow.plugin</groupId>
-  <artifactId>plugin-statistics-basel</artifactId>
+  <artifactId>plugin-statistics-scanned-pages</artifactId>
   <version>${revision}</version>
   <properties>
     <revision>dev-SNAPSHOT</revision>

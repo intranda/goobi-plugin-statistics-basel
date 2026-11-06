@@ -97,7 +97,7 @@ public class CalculateTest {
         return new Object[] { project, pages, processes, month };
     }
 
-    private static TableRow findProjectRow(BaselStatisticsPlugin plugin, String project) {
+    private static TableRow findProjectRow(ScannedPagesStatisticsPlugin plugin, String project) {
         return plugin.getTableRows().stream().filter(r -> project.equals(r.getProjectLabel())).findFirst().orElse(null);
     }
 
@@ -107,7 +107,7 @@ public class CalculateTest {
         kartauseRows.add(row("Kartause", "-5", "1", "2024/02"));
         mockStatics(-1);
 
-        BaselStatisticsPlugin plugin = new BaselStatisticsPlugin();
+        ScannedPagesStatisticsPlugin plugin = new ScannedPagesStatisticsPlugin();
         plugin.calculate();
 
         assertNotNull(plugin.getResultList());
@@ -123,7 +123,7 @@ public class CalculateTest {
         kartauseRows.add(row("Kartause", "0", "2", "2024/01"));
         mockStatics(-1);
 
-        BaselStatisticsPlugin plugin = new BaselStatisticsPlugin();
+        ScannedPagesStatisticsPlugin plugin = new ScannedPagesStatisticsPlugin();
         plugin.calculate();
 
         assertNotNull(plugin.getTableRows());
@@ -150,7 +150,7 @@ public class CalculateTest {
         kartauseRows.add(row("Kartause", "10", "1", "2024/01"));
         mockStatics(1);
 
-        BaselStatisticsPlugin plugin = new BaselStatisticsPlugin();
+        ScannedPagesStatisticsPlugin plugin = new ScannedPagesStatisticsPlugin();
         plugin.calculate();
 
         PowerMock.verify(ProcessManager.class);
@@ -167,7 +167,7 @@ public class CalculateTest {
         candidateRows.add(new Object[] { "7", "T", "Kartause", "10", "10" });
         mockStatics(-1);
 
-        BaselStatisticsPlugin plugin = new BaselStatisticsPlugin();
+        ScannedPagesStatisticsPlugin plugin = new ScannedPagesStatisticsPlugin();
         plugin.setMasterImageCounter(fakeCounter(12));
         plugin.calculate();
 
@@ -189,7 +189,7 @@ public class CalculateTest {
         candidateRows.add(new Object[] { "7", "T", "Kartause", "10", "10" });
         mockStatics(-1);
 
-        BaselStatisticsPlugin plugin = new BaselStatisticsPlugin();
+        ScannedPagesStatisticsPlugin plugin = new ScannedPagesStatisticsPlugin();
         plugin.setMasterImageCounter(fakeCounter(12));
         plugin.calculate();
 
@@ -204,11 +204,11 @@ public class CalculateTest {
         mockStatics(-1);
         PowerMock.reset(Helper.class);
         PowerMock.mockStatic(Helper.class);
-        Helper.setFehlerMeldung("plugin_statistics_basel_error_noData");
+        Helper.setFehlerMeldung("plugin_statistics_scanned_pages_error_noData");
         EasyMock.expectLastCall().once();
         PowerMock.replay(Helper.class);
 
-        BaselStatisticsPlugin plugin = new BaselStatisticsPlugin();
+        ScannedPagesStatisticsPlugin plugin = new ScannedPagesStatisticsPlugin();
         plugin.setMasterImageCounter(fakeCounter(12));
         plugin.calculate();
 
@@ -224,7 +224,7 @@ public class CalculateTest {
         candidateRows.add(new Object[] { "7", "T", "Kartause", "10", "10" });
         mockStatics(-1);
 
-        BaselStatisticsPlugin plugin = new BaselStatisticsPlugin();
+        ScannedPagesStatisticsPlugin plugin = new ScannedPagesStatisticsPlugin();
         plugin.setMasterImageCounter(fakeCounter(12));
         plugin.calculate();
         assertNotNull(plugin.getConsistencyResult());

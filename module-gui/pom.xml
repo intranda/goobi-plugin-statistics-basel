@@ -3,10 +3,10 @@
   <modelVersion>4.0.0</modelVersion>
   <parent>
     <groupId>io.goobi.workflow.plugin</groupId>
-    <artifactId>plugin-statistics-basel</artifactId>
+    <artifactId>plugin-statistics-scanned-pages</artifactId>
     <version>${revision}</version>
   </parent>
-  <artifactId>plugin-statistics-basel-gui</artifactId>
+  <artifactId>plugin-statistics-scanned-pages-gui</artifactId>
   <packaging>jar</packaging>
   <build>
     <resources>
