@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -127,7 +128,7 @@ public class ScannedPagesPluginTest {
         List<Group> groups = new ArrayList<>();
         groups.add(group);
 
-        ExcelCreator creator = new ExcelCreator(groups, dates, "Sammlungen");
+        ExcelCreator creator = new ExcelCreator(groups, dates, "Sammlungen", OutputLanguage.GERMAN);
         Workbook wb = creator.buildWorkbook();
         try {
             Sheet sheet = wb.getSheet("results");
@@ -159,6 +160,38 @@ public class ScannedPagesPluginTest {
     }
 
     @Test
+    public void excel_english_headers() throws IOException {
+        PowerMock.mockStatic(Helper.class);
+        PowerMock.replay(Helper.class);
+        OutputLanguage english = OutputLanguage.forLanguage(Locale.ENGLISH,
+                Map.of("plugin_statistics_scanned_pages_total", "Total", "projekte", "Projects")::get);
+
+        Group group = new Group();
+        group.setName("TestGruppe");
+        group.getValues().add(new Interval("ProjektA", "2024/03", 100, 5, 1.0f));
+        group.getTotalValues().add(new Interval("total", "2024/03", 100, 5, 1.0f));
+        Set<String> dates = new LinkedHashSet<>();
+        dates.add("2024/03");
+
+        Workbook wb = new ExcelCreator(Collections.singletonList(group), dates, "S\u00e4ulen", english).buildWorkbook();
+        try {
+            Sheet sheet = wb.getSheet("results");
+            Row header = sheet.getRow(0);
+            assertEquals("S\u00e4ulen", header.getCell(0).getStringCellValue());
+            assertEquals("Projects", header.getCell(1).getStringCellValue());
+            assertEquals("March 2024", header.getCell(2).getStringCellValue());
+            boolean totalFound = false;
+            for (Cell c : header) {
+                totalFound |= c.getCellType() == CellType.STRING && "Total".equals(c.getStringCellValue());
+            }
+            assertTrue("'Total' header must be present", totalFound);
+            assertEquals("Total", sheet.getRow(sheet.getLastRowNum()).getCell(0).getStringCellValue());
+        } finally {
+            wb.close();
+        }
+    }
+
+    @Test
     public void testGroupNameCellIsStringType() throws IOException {
         PowerMock.mockStatic(Helper.class);
         EasyMock.expect(Helper.getTranslation(EasyMock.anyString()))
@@ -174,7 +207,7 @@ public class ScannedPagesPluginTest {
         Set<String> dates = new LinkedHashSet<>();
         dates.add("2024/01");
 
-        ExcelCreator creator = new ExcelCreator(Collections.singletonList(group), dates, "Sammlungen");
+        ExcelCreator creator = new ExcelCreator(Collections.singletonList(group), dates, "Sammlungen", OutputLanguage.GERMAN);
         Workbook wb = creator.buildWorkbook();
         try {
             Sheet sheet = wb.getSheet("results");
@@ -223,7 +256,7 @@ public class ScannedPagesPluginTest {
         Set<String> dates = new LinkedHashSet<>();
         dates.add("2024/01");
 
-        ExcelCreator creator = new ExcelCreator(Collections.singletonList(group), dates, "Sammlungen");
+        ExcelCreator creator = new ExcelCreator(Collections.singletonList(group), dates, "Sammlungen", OutputLanguage.GERMAN);
         Workbook wb = creator.buildWorkbook();
         try {
             Sheet sheet = wb.getSheet("results");
@@ -266,7 +299,7 @@ public class ScannedPagesPluginTest {
         dates.add("2024/01");
         dates.add("2024/02");
 
-        ExcelCreator creator = new ExcelCreator(Collections.singletonList(group), dates, "Sammlungen");
+        ExcelCreator creator = new ExcelCreator(Collections.singletonList(group), dates, "Sammlungen", OutputLanguage.GERMAN);
         Workbook wb = creator.buildWorkbook();
         try {
             Sheet sheet = wb.getSheet("results");
@@ -312,7 +345,7 @@ public class ScannedPagesPluginTest {
         dates.add("2024/01");
         dates.add("2024/02");
 
-        ExcelCreator creator = new ExcelCreator(Collections.singletonList(group), dates, "Sammlungen");
+        ExcelCreator creator = new ExcelCreator(Collections.singletonList(group), dates, "Sammlungen", OutputLanguage.GERMAN);
         Workbook wb = creator.buildWorkbook();
         try {
             Sheet sheet = wb.getSheet("results");

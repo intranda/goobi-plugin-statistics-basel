@@ -10,6 +10,8 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 import org.easymock.EasyMock;
 import org.easymock.IAnswer;
@@ -116,6 +118,44 @@ public class CalculateTest {
         assertEquals("120", kartause.getCells().get("2024/01_pages"));
         assertEquals("-5", kartause.getCells().get("2024/02_pages"));
         assertEquals("115", kartause.getCells().get("gesamt_pages"));
+    }
+
+    private static OutputLanguage english() {
+        return OutputLanguage.forLanguage(Locale.ENGLISH,
+                Map.of("plugin_statistics_scanned_pages_total", "Total", "projekte", "Projects")::get);
+    }
+
+    @Test
+    public void calculate_english() {
+        kartauseRows.add(row("Kartause", "1234", "3", "2024/03"));
+        mockStatics(-1);
+
+        ScannedPagesStatisticsPlugin plugin = new ScannedPagesStatisticsPlugin();
+        plugin.setOutputLanguageSource(CalculateTest::english);
+        plugin.calculate();
+
+        assertEquals("March 2024", plugin.getColumnHeaders().get("2024/03_pages"));
+        assertEquals("Total", plugin.getColumnHeaders().get("gesamt_pages"));
+        assertEquals("1,234", findProjectRow(plugin, "Kartause").getCells().get("2024/03_pages"));
+        List<TableRow> rows = plugin.getTableRows();
+        assertEquals("Total", rows.get(rows.size() - 1).getGroupLabel());
+    }
+
+    @Test
+    public void calculate_germanDefault_unchanged() {
+        kartauseRows.add(row("Kartause", "1234", "3", "2024/03"));
+        mockStatics(-1);
+
+        ScannedPagesStatisticsPlugin plugin = new ScannedPagesStatisticsPlugin();
+        plugin.calculate();
+
+        assertEquals("M\u00e4rz 2024", plugin.getColumnHeaders().get("2024/03_pages"));
+        assertEquals("Gesamt", plugin.getColumnHeaders().get("gesamt_pages"));
+        TableRow kartause = findProjectRow(plugin, "Kartause");
+        assertEquals("1.234", kartause.getCells().get("2024/03_pages"));
+        assertEquals("100,0%", kartause.getCells().get("2024/03_pct"));
+        List<TableRow> rows = plugin.getTableRows();
+        assertEquals("Gesamt", rows.get(rows.size() - 1).getGroupLabel());
     }
 
     @Test

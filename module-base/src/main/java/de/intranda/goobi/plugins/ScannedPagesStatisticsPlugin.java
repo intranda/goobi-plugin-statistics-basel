@@ -16,9 +16,8 @@ import org.goobi.production.plugin.interfaces.IStatisticPlugin;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.time.Month;
-import java.time.format.TextStyle;
 import java.util.*;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 @Log4j2
@@ -79,6 +78,16 @@ public class ScannedPagesStatisticsPlugin implements IStatisticPlugin {
     private ConsistencyResult consistencyResult;
 
     private transient MasterImageCounter masterImageCounter = new NightlyJobMasterImageCounter();
+
+    private transient Supplier<OutputLanguage> outputLanguageSource;
+
+    void setOutputLanguageSource(Supplier<OutputLanguage> outputLanguageSource) {
+        this.outputLanguageSource = outputLanguageSource;
+    }
+
+    private OutputLanguage resolveOutputLanguage() {
+        return outputLanguageSource != null ? outputLanguageSource.get() : OutputLanguage.current();
+    }
 
     void setMasterImageCounter(MasterImageCounter masterImageCounter) {
         this.masterImageCounter = masterImageCounter;
@@ -158,6 +167,7 @@ public class ScannedPagesStatisticsPlugin implements IStatisticPlugin {
 
     @Override
     public void calculate() {
+        OutputLanguage language = resolveOutputLanguage();
         consistencyResult = null;
         dates = new HashSet<>();
         resultList = new ArrayList<>();
@@ -185,7 +195,7 @@ public class ScannedPagesStatisticsPlugin implements IStatisticPlugin {
             return;
         }
         calculateStatistics();
-        buildTableData();
+        buildTableData(language);
         if (isConsistencyCheckEnabled()) {
             runConsistencyCheck();
         }
@@ -413,7 +423,7 @@ public class ScannedPagesStatisticsPlugin implements IStatisticPlugin {
         return null;
     }
 
-    private void buildTableData() {
+    private void buildTableData(OutputLanguage language) {
         tableRows = new ArrayList<>();
         tableColumns = new ArrayList<>();
         columnHeaders = new LinkedHashMap<>();
@@ -422,15 +432,14 @@ public class ScannedPagesStatisticsPlugin implements IStatisticPlugin {
 
         // Build column keys and headers for each month
         for (String date : sortedDatesList) {
-            String[] parts = date.split("/");
-            String monthLabel = Month.of(Integer.parseInt(parts[1])).getDisplayName(TextStyle.FULL, Locale.GERMAN) + " " + parts[0];
+            String monthLabel = language.monthLabel(date);
             tableColumns.add(date + "_pages");
             columnHeaders.put(date + "_pages", monthLabel);
             tableColumns.add(date + "_pct");
             columnHeaders.put(date + "_pct", "%");
         }
         tableColumns.add("gesamt_pages");
-        columnHeaders.put("gesamt_pages", "Gesamt");
+        columnHeaders.put("gesamt_pages", language.totalLabel());
         tableColumns.add("gesamt_pct");
         columnHeaders.put("gesamt_pct", "%");
 
@@ -462,13 +471,13 @@ public class ScannedPagesStatisticsPlugin implements IStatisticPlugin {
             groupRow.setBold(true);
             int groupTotal = 0;
             for (Interval totalInterval : group.getTotalValues()) {
-                groupRow.getCells().put(totalInterval.getDate() + "_pages", formatNumber(totalInterval.getPages()));
-                groupRow.getCells().put(totalInterval.getDate() + "_pct", formatPercent(totalInterval.getPercent()));
+                groupRow.getCells().put(totalInterval.getDate() + "_pages", language.formatNumber(totalInterval.getPages()));
+                groupRow.getCells().put(totalInterval.getDate() + "_pct", language.formatPercent(totalInterval.getPercent()));
                 groupTotal += totalInterval.getPages();
                 dateColumnTotals.merge(totalInterval.getDate(), totalInterval.getPages(), Integer::sum);
             }
-            groupRow.getCells().put("gesamt_pages", formatNumber(groupTotal));
-            groupRow.getCells().put("gesamt_pct", formatPercent(grandTotal > 0 ? (float) groupTotal / grandTotal : 0));
+            groupRow.getCells().put("gesamt_pages", language.formatNumber(groupTotal));
+            groupRow.getCells().put("gesamt_pct", language.formatPercent(grandTotal > 0 ? (float) groupTotal / grandTotal : 0));
             tableRows.add(groupRow);
 
             // Project sub-rows
@@ -479,12 +488,12 @@ public class ScannedPagesStatisticsPlugin implements IStatisticPlugin {
                 projectRow.setProjectLabel(entry.getKey());
                 int projectTotal = 0;
                 for (Interval interval : entry.getValue()) {
-                    projectRow.getCells().put(interval.getDate() + "_pages", formatNumber(interval.getPages()));
-                    projectRow.getCells().put(interval.getDate() + "_pct", formatPercent(interval.getPercent()));
+                    projectRow.getCells().put(interval.getDate() + "_pages", language.formatNumber(interval.getPages()));
+                    projectRow.getCells().put(interval.getDate() + "_pct", language.formatPercent(interval.getPercent()));
                     projectTotal += interval.getPages();
                 }
-                projectRow.getCells().put("gesamt_pages", formatNumber(projectTotal));
-                projectRow.getCells().put("gesamt_pct", formatPercent(grandTotal > 0 ? (float) projectTotal / grandTotal : 0));
+                projectRow.getCells().put("gesamt_pages", language.formatNumber(projectTotal));
+                projectRow.getCells().put("gesamt_pct", language.formatPercent(grandTotal > 0 ? (float) projectTotal / grandTotal : 0));
                 tableRows.add(projectRow);
             }
         }
@@ -494,24 +503,16 @@ public class ScannedPagesStatisticsPlugin implements IStatisticPlugin {
         bottomSeparator.setSeparator(true);
         tableRows.add(bottomSeparator);
         TableRow gesamtRow = new TableRow();
-        gesamtRow.setGroupLabel("Gesamt");
+        gesamtRow.setGroupLabel(language.totalLabel());
         gesamtRow.setBold(true);
         for (String date : sortedDatesList) {
             int colTotal = dateColumnTotals.getOrDefault(date, 0);
-            gesamtRow.getCells().put(date + "_pages", formatNumber(colTotal));
+            gesamtRow.getCells().put(date + "_pages", language.formatNumber(colTotal));
             gesamtRow.getCells().put(date + "_pct", "100%");
         }
-        gesamtRow.getCells().put("gesamt_pages", formatNumber(grandTotal));
+        gesamtRow.getCells().put("gesamt_pages", language.formatNumber(grandTotal));
         gesamtRow.getCells().put("gesamt_pct", "100%");
         tableRows.add(gesamtRow);
-    }
-
-    private String formatNumber(int value) {
-        return String.format(Locale.GERMAN, "%,d", value);
-    }
-
-    private String formatPercent(float value) {
-        return String.format(Locale.GERMAN, "%.1f%%", value * 100);
     }
 
     /**
@@ -537,7 +538,7 @@ public class ScannedPagesStatisticsPlugin implements IStatisticPlugin {
      * public method to allow the export of the entire dataset as Excel file
      */
     public void generateExcelDownload() {
-        ExcelCreator creator = new ExcelCreator(resultList, dates, selectedType);
+        ExcelCreator creator = new ExcelCreator(resultList, dates, selectedType, resolveOutputLanguage());
         creator.setConsistencyResult(consistencyResult);
         creator.execute();
     }

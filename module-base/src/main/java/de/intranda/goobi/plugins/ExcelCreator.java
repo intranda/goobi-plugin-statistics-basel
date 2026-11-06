@@ -16,8 +16,6 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
 import java.io.IOException;
 import java.io.OutputStream;
-import java.time.Month;
-import java.time.format.TextStyle;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -28,6 +26,7 @@ public class ExcelCreator {
     private final List<Group> resultList;
     private final Set<String> dates;
     private final String selectedType;
+    private final OutputLanguage language;
 
     @Setter
     private ConsistencyResult consistencyResult;
@@ -69,7 +68,7 @@ public class ExcelCreator {
 
         sheet = wb.createSheet("results");
 
-        String[] myHeaders = { selectedType, "Projekte" };
+        String[] myHeaders = { selectedType, language.projectsLabel() };
         myHeaders = fillHeaders(myHeaders);
 
         Row headerRow = sheet.createRow(0);
@@ -80,7 +79,7 @@ public class ExcelCreator {
         // Set Header Row
         for (String headerName : myHeaders) {
             currentCell = headerRow.createCell(columnCounter);
-            currentCell.setCellValue(Helper.getTranslation(headerName));
+            currentCell.setCellValue(headerName);
             if (!headerName.isEmpty()) {
                 if (currentCell.getColumnIndex() < 2) {
                     currentCell.setCellStyle(buildCellStyle(null, true, false, false));
@@ -293,7 +292,7 @@ public class ExcelCreator {
         resetColorToggle();
         Cell currentCell;
         currentCell = totalRow.createCell(columnCounter++, CellType.STRING);
-        currentCell.setCellValue("Gesamt");
+        currentCell.setCellValue(language.totalLabel());
         currentCell.setCellStyle(buildCellStyle(null, true, false, false));
 
         currentCell = totalRow.createCell(columnCounter++, CellType.STRING);
@@ -418,15 +417,12 @@ public class ExcelCreator {
         int pos = myHeaders.length;
 
         for (String date : dates.stream().sorted().toList()) {
-            String[] monthData = date.split("/");
-            Month month = Month.of(Integer.parseInt(monthData[1]));
-            String year = monthData[0];
-            tempHeaders[pos++] = month.getDisplayName(TextStyle.FULL, Locale.GERMAN) + " " + year;
+            tempHeaders[pos++] = language.monthLabel(date);
             tempHeaders[pos++] = "%";
         }
 
         tempHeaders[pos++] = "";
-        tempHeaders[pos++] = "Gesamt";
+        tempHeaders[pos++] = language.totalLabel();
         tempHeaders[pos] = "%";
 
         return tempHeaders;

@@ -76,7 +76,7 @@ public class ExcelWarningsSheetTest {
         Set<String> dates = new LinkedHashSet<>();
         dates.add("2024/01");
 
-        return new ExcelCreator(Collections.singletonList(group), dates, "Sammlungen");
+        return new ExcelCreator(Collections.singletonList(group), dates, "Sammlungen", OutputLanguage.GERMAN);
     }
 
     @Test
