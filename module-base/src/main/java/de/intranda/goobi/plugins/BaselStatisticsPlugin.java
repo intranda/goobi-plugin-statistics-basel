@@ -1,6 +1,7 @@
 package de.intranda.goobi.plugins;
 
 import de.sub.goobi.config.ConfigPlugins;
+import de.sub.goobi.config.SafeXPathExpressionEngine;
 import de.sub.goobi.helper.Helper;
 import de.sub.goobi.persistence.managers.ProcessManager;
 import de.sub.goobi.persistence.managers.StepManager;
@@ -10,7 +11,6 @@ import lombok.extern.log4j.Log4j2;
 import net.xeoh.plugins.base.annotations.PluginImplementation;
 import org.apache.commons.configuration.HierarchicalConfiguration;
 import org.apache.commons.configuration.XMLConfiguration;
-import org.apache.commons.configuration.tree.xpath.XPathExpressionEngine;
 import org.apache.commons.lang3.StringUtils;
 import org.goobi.production.enums.PluginType;
 import org.goobi.production.plugin.interfaces.IStatisticPlugin;
@@ -105,7 +105,7 @@ public class BaselStatisticsPlugin implements IStatisticPlugin {
 
     private void loadConfiguration() {
         XMLConfiguration config = ConfigPlugins.getPluginConfig(title);
-        config.setExpressionEngine(new XPathExpressionEngine());
+        config.setExpressionEngine(new SafeXPathExpressionEngine());
 
         collections = new LinkedHashMap<>();
         List<HierarchicalConfiguration> configuredCollections = config.configurationsAt("//category[@name='Sammlungen']/group");
