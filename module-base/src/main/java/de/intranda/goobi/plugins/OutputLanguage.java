@@ -4,12 +4,8 @@ import java.io.Serializable;
 import java.time.Month;
 import java.time.format.TextStyle;
 import java.util.Locale;
-import java.util.function.Function;
 
-import de.sub.goobi.helper.FacesContextHelper;
 import de.sub.goobi.helper.Helper;
-import jakarta.faces.component.UIViewRoot;
-import jakarta.faces.context.FacesContext;
 
 /**
  * Language of the generated output: month names, number formats and the fixed labels. Only the language part of a locale is used, so "de-CH"
@@ -21,49 +17,19 @@ import jakarta.faces.context.FacesContext;
  */
 public record OutputLanguage(Locale locale, String totalLabel, String projectsLabel) implements Serializable {
 
-    private static final String TOTAL_KEY = "plugin_statistics_scanned_pages_total";
-    private static final String PROJECTS_KEY = "projekte";
-
-    /** German output, used whenever no user interface language is known. */
-    public static final OutputLanguage GERMAN = new OutputLanguage(Locale.GERMAN, "Gesamt", "Projekte");
-
-    /**
-     * Creates the output language for a user interface locale.
-     *
-     * @param uiLocale locale of the user interface, only its language is used
-     * @param translate resolves a message key; null, blank or the key itself leads to a fallback label, German for German and English otherwise
-     * @return the output language
-     */
-    public static OutputLanguage forLanguage(Locale uiLocale, Function<String, String> translate) {
-        boolean german = Locale.GERMAN.getLanguage().equals(uiLocale.getLanguage());
-        return new OutputLanguage(Locale.of(uiLocale.getLanguage()),
-                label(translate, TOTAL_KEY, german ? GERMAN.totalLabel() : "Total"),
-                label(translate, PROJECTS_KEY, german ? GERMAN.projectsLabel() : "Projects"));
+    public OutputLanguage {
+        locale = Locale.of(locale.getLanguage());
     }
 
     /**
-     * Creates the output language of the current user interface, or {@link #GERMAN} without a faces context or view locale.
+     * Creates the output language of the current user interface, English if no locale is known.
      *
      * @return the output language
      */
-    public static OutputLanguage current() {
-        FacesContext context = FacesContextHelper.getCurrentFacesContext();
-        if (context == null) {
-            return GERMAN;
-        }
-        UIViewRoot viewRoot = context.getViewRoot();
-        if (viewRoot == null || viewRoot.getLocale() == null) {
-            return GERMAN;
-        }
-        return forLanguage(viewRoot.getLocale(), Helper::getTranslation);
-    }
-
-    private static String label(Function<String, String> translate, String key, String fallback) {
-        String value = translate.apply(key);
-        if (value == null || value.isBlank() || value.equals(key)) {
-            return fallback;
-        }
-        return value;
+    static OutputLanguage current() {
+        Locale ui = Helper.getSessionLocale();
+        return new OutputLanguage(ui != null ? ui : Locale.ENGLISH, Helper.getTranslation("plugin_statistics_scanned_pages_total"),
+                Helper.getTranslation("projekte"));
     }
 
     /**

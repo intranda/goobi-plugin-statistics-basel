@@ -87,7 +87,7 @@
             </section:section>
 
             <!-- Results -->
-            <h:panelGroup styleClass="mt-3 d-block" rendered="#{StatisticalQuestionBean.currentPlugin.resultList != null}">
+            <h:panelGroup styleClass="mt-3 d-block" rendered="#{StatisticalQuestionBean.currentPlugin.report != null}">
                 <ui:param name="consistency" value="#{StatisticalQuestionBean.currentPlugin.consistencyResult}" />
                 <ui:param name="problemFound" value="#{consistency != null and consistency.problemFound}" />
                 <div class="flow">

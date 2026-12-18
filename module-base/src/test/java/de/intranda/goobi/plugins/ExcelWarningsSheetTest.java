@@ -8,10 +8,8 @@ import static org.junit.Assert.assertTrue;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
+import java.util.Locale;
 
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellType;
@@ -30,9 +28,10 @@ import org.powermock.modules.junit4.PowerMockRunner;
 
 import de.sub.goobi.config.ConfigurationHelper;
 import de.sub.goobi.helper.Helper;
+import de.sub.goobi.persistence.managers.ProcessManager;
 
 @RunWith(PowerMockRunner.class)
-@PrepareForTest({ ConfigurationHelper.class, Helper.class })
+@PrepareForTest({ ConfigurationHelper.class, Helper.class, ProcessManager.class })
 @PowerMockIgnore({ "javax.management.*", "javax.net.ssl.*", "jdk.internal.reflect.*", "java.text.*" })
 public class ExcelWarningsSheetTest {
 
@@ -56,7 +55,7 @@ public class ExcelWarningsSheetTest {
         PowerMock.mockStatic(ConfigurationHelper.class);
         ConfigurationHelper configurationHelper = EasyMock.createMock(ConfigurationHelper.class);
         EasyMock.expect(ConfigurationHelper.getInstance()).andReturn(configurationHelper).anyTimes();
-        EasyMock.expect(configurationHelper.getConfigurationFolder()).andReturn(resourcesFolder).anyTimes();
+        EasyMock.expect(configurationHelper.getConfigurationFolder()).andReturn(resourcesFolder + "onegroup/").anyTimes();
         EasyMock.replay(configurationHelper);
         PowerMock.replay(ConfigurationHelper.class);
 
@@ -65,18 +64,19 @@ public class ExcelWarningsSheetTest {
                 .andAnswer(() -> (String) EasyMock.getCurrentArguments()[0])
                 .anyTimes();
         PowerMock.replay(Helper.class);
+        PowerMock.mockStatic(ProcessManager.class);
     }
 
     private ExcelCreator creatorWithPages(int pages) {
-        Group group = new Group();
-        group.setName("TestGruppe");
-        group.getValues().add(new Interval("ProjektA", "2024/01", pages, 5, 1.0f));
-        group.getTotalValues().add(new Interval("total", "2024/01", pages, 5, 1.0f));
+        List<Object> rows = List.of((Object) new Object[] { "ProjektA", String.valueOf(pages), "2024/01" });
+        EasyMock.expect(ProcessManager.runSQL(EasyMock.anyString(), EasyMock.anyObject(Object[].class))).andReturn(rows).anyTimes();
+        PowerMock.replay(ProcessManager.class);
 
-        Set<String> dates = new LinkedHashSet<>();
-        dates.add("2024/01");
-
-        return new ExcelCreator(Collections.singletonList(group), dates, "Sammlungen", OutputLanguage.GERMAN);
+        OutputLanguage language = new OutputLanguage(Locale.GERMAN, "Gesamt", "Projekte");
+        ScannedPagesStatisticsPlugin plugin = new ScannedPagesStatisticsPlugin();
+        plugin.setOutputLanguageSource(() -> language);
+        plugin.calculate();
+        return new ExcelCreator(plugin.getReport(), "Sammlungen", language);
     }
 
     @Test
@@ -94,7 +94,7 @@ public class ExcelWarningsSheetTest {
         notChecked.add(new ConsistencyCandidate(9, "N", "Q", 5, 5));
 
         ExcelCreator creator = creatorWithPages(100);
-        creator.setConsistencyResult(new ConsistencyResult(warnings, 3, 2, notChecked));
+        creator.setConsistencyResult(new ConsistencyResult(warnings, 2, notChecked));
 
         try (Workbook wb = creator.buildWorkbook()) {
             Sheet sheet = wb.getSheet("warnings");
@@ -139,7 +139,7 @@ public class ExcelWarningsSheetTest {
     @Test
     public void emptyWarnings_showsNoWarningsLine() throws Exception {
         ExcelCreator creator = creatorWithPages(100);
-        creator.setConsistencyResult(new ConsistencyResult(new ArrayList<>(), 3, 0, new ArrayList<>()));
+        creator.setConsistencyResult(new ConsistencyResult(new ArrayList<>(), 0, new ArrayList<>()));
 
         try (Workbook wb = creator.buildWorkbook()) {
             Sheet sheet = wb.getSheet("warnings");
@@ -151,7 +151,7 @@ public class ExcelWarningsSheetTest {
     @Test
     public void resultsSheetUnchanged() throws Exception {
         ExcelCreator creator = creatorWithPages(100);
-        creator.setConsistencyResult(new ConsistencyResult(new ArrayList<>(), 3, 0, new ArrayList<>()));
+        creator.setConsistencyResult(new ConsistencyResult(new ArrayList<>(), 0, new ArrayList<>()));
 
         try (Workbook wb = creator.buildWorkbook()) {
             assertEquals("results", wb.getSheetName(0));
@@ -160,24 +160,19 @@ public class ExcelWarningsSheetTest {
     }
 
     @Test
-    public void zeroMonth_percentFormulasUseIferror() throws Exception {
+    public void aMonthWithoutPagesHasShareZeroInTheExcelFile() throws Exception {
         try (Workbook wb = creatorWithPages(0).buildWorkbook()) {
             Sheet sheet = wb.getSheet("results");
             assertNotNull(sheet);
 
-            // Selection rule: formula cells in the results sheet whose formula contains "/SUM(",
-            // i.e. exactly the cells produced by createTotalPercentagesPerRow.
-            int checked = 0;
-            for (Row row : sheet) {
-                for (Cell cell : row) {
-                    if (cell.getCellType() == CellType.FORMULA && cell.getCellFormula().contains("/SUM(")) {
-                        checked++;
-                        assertTrue("formula must start with IFERROR( but was " + cell.getCellFormula(),
-                                cell.getCellFormula().startsWith("IFERROR("));
-                    }
+            // row 2 is the group row, row 3 the project row; column 3 is the month share, column 6 the total share
+            for (int rowIndex : new int[] { 2, 3 }) {
+                for (int column : new int[] { 3, 6 }) {
+                    Cell cell = sheet.getRow(rowIndex).getCell(column);
+                    assertEquals(CellType.NUMERIC, cell.getCellType());
+                    assertEquals(0, cell.getNumericCellValue(), 0.0001);
                 }
             }
-            assertTrue("at least one percent formula must have been checked", checked > 0);
         }
     }
 }

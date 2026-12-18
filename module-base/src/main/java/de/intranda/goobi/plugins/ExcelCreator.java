@@ -8,7 +8,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import lombok.extern.log4j.Log4j2;
 import org.apache.poi.ss.usermodel.*;
-import org.apache.poi.ss.util.CellAddress;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.ss.util.RegionUtil;
 import org.apache.poi.xssf.usermodel.XSSFColor;
@@ -19,12 +18,12 @@ import java.io.OutputStream;
 import java.util.*;
 import java.util.stream.Collectors;
 
+/** Writes a {@link Report} as Excel workbook with the computed numbers. */
 @Log4j2
 @RequiredArgsConstructor
 public class ExcelCreator {
 
-    private final List<Group> resultList;
-    private final Set<String> dates;
+    private final Report report;
     private final String selectedType;
     private final OutputLanguage language;
 
@@ -32,8 +31,6 @@ public class ExcelCreator {
     private ConsistencyResult consistencyResult;
 
     private final Workbook wb = new XSSFWorkbook();
-
-    private Sheet sheet;
 
     private final java.awt.Color colorBackgroundLight = java.awt.Color.decode("#f2f2f2");
 
@@ -45,90 +42,33 @@ public class ExcelCreator {
 
     private boolean backgroundColorToggle = true;
 
-
-    private void initWorkbook() {
+    Workbook buildWorkbook() {
         boldFont = wb.createFont();
         boldFont.setBold(true);
         percentFormat = wb.createDataFormat().getFormat("0.00%");
-    }
 
-    public void execute() {
-        Workbook workbook = buildWorkbook();
-        writeToResponse(workbook);
-    }
+        Sheet sheet = wb.createSheet("results");
+        int gapColumn = 2 + 2 * report.months().size();
+        createHeader(sheet);
 
-    Workbook buildWorkbook() {
-        // Init
-        initWorkbook();
-        List<CellAddress> cellsPages = new LinkedList<>();
-        List<CellAddress> cellsPercent = new LinkedList<>();
-
-        List<CellAddress> cellsPagesSums = new LinkedList<>();
-        List<CellAddress> cellsPagesShow = new LinkedList<>();
-
-        sheet = wb.createSheet("results");
-
-        String[] myHeaders = { selectedType, language.projectsLabel() };
-        myHeaders = fillHeaders(myHeaders);
-
-        Row headerRow = sheet.createRow(0);
-        int columnCounter = 0;
-
-        Cell currentCell;
-
-        // Set Header Row
-        for (String headerName : myHeaders) {
-            currentCell = headerRow.createCell(columnCounter);
-            currentCell.setCellValue(headerName);
-            if (!headerName.isEmpty()) {
-                if (currentCell.getColumnIndex() < 2) {
-                    currentCell.setCellStyle(buildCellStyle(null, true, false, false));
-                } else {
-                    currentCell.setCellStyle(buildCellStyle(getBackgroundColor(), true, false, true));
-                    if (headerName.contains("%")) {
-                        toggleColor();
-                    }
-                }
-                if (headerName.length() > 8) {
-                    autoSizeWithBoldCorrection(sheet, currentCell.getColumnIndex());
-                }
+        int rowIndex = createEmptyRow(sheet, 1);
+        for (Report.GroupLines lines : report.groups()) {
+            Row groupRow = sheet.createRow(rowIndex++);
+            Cell name = groupRow.createCell(0, CellType.STRING);
+            name.setCellValue(lines.group().name());
+            name.setCellStyle(buildCellStyle(null, true, false, false));
+            fillValues(groupRow, lines.group(), true);
+            for (Report.Line project : lines.projects()) {
+                Row projectRow = sheet.createRow(rowIndex++);
+                projectRow.createCell(1, CellType.STRING).setCellValue(project.name());
+                fillValues(projectRow, project, false);
             }
-            columnCounter++;
+            rowIndex = createEmptyRow(sheet, rowIndex);
         }
 
-        // add results
-        int rowCounter = 1;
-        columnCounter = 0;
-
-        Map<String, List<CellAddress>> cellsTotalPages = new HashMap<>();
-        resetColorToggle();
-        rowCounter = createEmptyRow(sheet, rowCounter);
-        for (Group group : resultList) {
-            Row resultRow = sheet.createRow(rowCounter++);
-            createTotalRow(group, resultRow, cellsPages, cellsPercent, cellsTotalPages, cellsPagesSums);
-
-            Map<String, List<Interval>> intervalMap =
-                    group.getValues().stream().sorted(Comparator.comparing(Interval::getProjektTitle)).collect(Collectors.groupingBy(
-                            Interval::getProjektTitle,
-                            TreeMap::new,
-                            Collectors.toList()
-                    ));
-
-            rowCounter = createSubRows(intervalMap, sheet, rowCounter, cellsPages, cellsPercent, cellsPagesShow);
-
-            rowCounter = createEmptyRow(sheet, rowCounter);
-        }
-
-        Row totalRow = sheet.createRow(rowCounter);
-        List<CellAddress> totalAddresses = new ArrayList<>();
-        columnCounter = createTotalRowBottom(totalRow, columnCounter, cellsTotalPages, totalAddresses);
-
-        cellsPagesShow.addAll(cellsPagesSums);
-
-        // add Formular for total percentages
-        createTotalPercentagesPerRow(cellsPagesShow, sheet, columnCounter, cellsPagesSums);
-
-        applyTopBorderToRow(sheet, totalRow.getRowNum(), 0, columnCounter);
+        Row totalRow = sheet.createRow(rowIndex);
+        createBottomRow(totalRow, gapColumn);
+        applyTopBorderToRow(sheet, rowIndex, 0, gapColumn + 2);
 
         autoSizeWithBoldCorrection(sheet, 0);
         autoSizeWithBoldCorrection(sheet, 1);
@@ -136,8 +76,88 @@ public class ExcelCreator {
         if (consistencyResult != null) {
             createWarningsSheet();
         }
-
         return wb;
+    }
+
+    private void createHeader(Sheet sheet) {
+        List<String> headers = new ArrayList<>(List.of(selectedType, language.projectsLabel()));
+        for (String month : report.months()) {
+            headers.add(language.monthLabel(month));
+            headers.add("%");
+        }
+        headers.addAll(List.of("", language.totalLabel(), "%"));
+
+        backgroundColorToggle = true;
+        Row headerRow = sheet.createRow(0);
+        for (int column = 0; column < headers.size(); column++) {
+            String header = headers.get(column);
+            Cell cell = headerRow.createCell(column);
+            cell.setCellValue(header);
+            if (header.isEmpty()) {
+                continue;
+            }
+            if (column < 2) {
+                cell.setCellStyle(buildCellStyle(null, true, false, false));
+            } else {
+                cell.setCellStyle(buildCellStyle(getBackgroundColor(), true, false, true));
+                if (header.contains("%")) {
+                    toggleColor();
+                }
+            }
+            if (header.length() > 8) {
+                autoSizeWithBoldCorrection(sheet, column);
+            }
+        }
+    }
+
+    /** Pages and shares of every month, then the total with its share. */
+    private void fillValues(Row row, Report.Line line, boolean bold) {
+        backgroundColorToggle = true;
+        int column = 2;
+        for (String month : report.months()) {
+            numeric(row, column++, line.pages(month), buildCellStyle(getBackgroundColor(), bold, false, false));
+            numeric(row, column++, report.monthShare(line.pages(month), month), buildCellStyle(getBackgroundColor(), bold, true, false));
+            toggleColor();
+        }
+        numeric(row, ++column, line.total(), buildCellStyle(getBackgroundColor(), bold, false, false));
+        numeric(row, ++column, report.totalShare(line.total()), buildCellStyle(getBackgroundColor(), bold, true, false));
+    }
+
+    private void createBottomRow(Row row, int gapColumn) {
+        backgroundColorToggle = true;
+        Cell label = row.createCell(0, CellType.STRING);
+        label.setCellValue(language.totalLabel());
+        label.setCellStyle(buildCellStyle(null, true, false, false));
+        row.createCell(1, CellType.BLANK).setCellStyle(buildCellStyle(null, false, false, false));
+        int column = 2;
+        for (String month : report.months()) {
+            numeric(row, column++, report.monthTotals().get(month), buildCellStyle(getBackgroundColor(), true, false, false));
+            row.createCell(column++, CellType.BLANK).setCellStyle(buildCellStyle(getBackgroundColor(), false, true, false));
+            toggleColor();
+        }
+        numeric(row, gapColumn + 1, report.grandTotal(), buildCellStyle(getBackgroundColor(), true, false, false));
+        row.createCell(gapColumn + 2, CellType.BLANK).setCellStyle(buildCellStyle(getBackgroundColor(), false, true, false));
+    }
+
+    private int createEmptyRow(Sheet sheet, int rowIndex) {
+        backgroundColorToggle = true;
+        Row row = sheet.createRow(rowIndex);
+        int column = 2;
+        for (int i = 0; i < report.months().size(); i++) {
+            row.createCell(column++, CellType.BLANK).setCellStyle(buildCellStyle(getBackgroundColor(), false, false, false));
+            row.createCell(column++, CellType.BLANK).setCellStyle(buildCellStyle(getBackgroundColor(), false, false, false));
+            toggleColor();
+        }
+        column++;
+        row.createCell(column++, CellType.BLANK).setCellStyle(buildCellStyle(getBackgroundColor(), false, false, false));
+        row.createCell(column, CellType.BLANK).setCellStyle(buildCellStyle(getBackgroundColor(), false, false, false));
+        return rowIndex + 1;
+    }
+
+    private static void numeric(Row row, int column, double value, CellStyle style) {
+        Cell cell = row.createCell(column, CellType.NUMERIC);
+        cell.setCellValue(value);
+        cell.setCellStyle(style);
     }
 
     private void createWarningsSheet() {
@@ -200,7 +220,7 @@ public class ExcelCreator {
         sheet.setColumnWidth(columnIndex, sheet.getColumnWidth(columnIndex) * 11 / 10);
     }
 
-    private void writeToResponse(Workbook workbook) {
+    static void writeToResponse(Workbook workbook) {
         FacesContext facesContext = FacesContextHelper.getCurrentFacesContext();
         HttpServletResponse response = (HttpServletResponse) facesContext.getExternalContext().getResponse();
         OutputStream out;
@@ -219,10 +239,6 @@ public class ExcelCreator {
         } catch (IOException e) {
             log.error(e);
         }
-    }
-
-    private void resetColorToggle() {
-        backgroundColorToggle = true;
     }
 
     private java.awt.Color getBackgroundColor() {
@@ -262,169 +278,5 @@ public class ExcelCreator {
         }
 
         return cellStyleMap.get(key);
-    }
-
-    private void createTotalPercentagesPerRow(List<CellAddress> cellsPagesShow, Sheet sheet, int columnCounter,
-            List<CellAddress> cellsPagesSums) {
-        Cell lastCell = null;
-        Cell currentCell;
-        cellsPagesShow.sort(Comparator.comparingInt(CellAddress::getRow));
-        for (CellAddress cellsPagesSum : cellsPagesShow) {
-            // if no cell above -> this one has to be bold
-            Row row = sheet.getRow(cellsPagesSum.getRow());
-            currentCell = row.createCell(columnCounter, CellType.FORMULA);
-            currentCell.setCellFormula("IFERROR("
-                    + row.getCell(currentCell.getAddress().getColumn() - 1).getAddress().toString() + "/SUM(" + cellsPagesSums.stream()
-                            .map(CellAddress::toString)
-                            .collect(Collectors.joining(",")) + "),0)");
-
-            if (lastCell == null || (currentCell.getAddress().getRow() - lastCell.getAddress().getRow()) != 1) {
-                currentCell.setCellStyle(buildCellStyle(getBackgroundColor(), true, true, false));
-            } else {
-                currentCell.setCellStyle(buildCellStyle(getBackgroundColor(), false, true, false));
-            }
-            lastCell = currentCell;
-        }
-    }
-
-    private int createTotalRowBottom(Row totalRow, int columnCounter, Map<String, List<CellAddress>> cellsTotalPages,
-            List<CellAddress> totalAddresses) {
-        resetColorToggle();
-        Cell currentCell;
-        currentCell = totalRow.createCell(columnCounter++, CellType.STRING);
-        currentCell.setCellValue(language.totalLabel());
-        currentCell.setCellStyle(buildCellStyle(null, true, false, false));
-
-        currentCell = totalRow.createCell(columnCounter++, CellType.STRING);
-        currentCell.setCellStyle(buildCellStyle(null, false, false, false));
-
-        for (String key : cellsTotalPages.keySet().stream().sorted().toList()) {
-            totalAddresses.add(fillCellFormulaSum(totalRow, columnCounter++, cellsTotalPages.get(key),
-                    buildCellStyle(getBackgroundColor(), true, false, false)).getAddress());
-
-            currentCell = totalRow.createCell(columnCounter++, CellType.STRING);
-            currentCell.setCellStyle(buildCellStyle(getBackgroundColor(), false, true, false));
-
-            toggleColor();
-        }
-        columnCounter++;
-        fillCellFormulaSum(totalRow, columnCounter++, totalAddresses, buildCellStyle(getBackgroundColor(), true, false, false));
-        totalRow.createCell(columnCounter, CellType.FORMULA).setCellStyle(buildCellStyle(getBackgroundColor(), false, true, false));
-        return columnCounter;
-    }
-
-    private int createSubRows(Map<String, List<Interval>> intervalMap, Sheet sheet, int rowCounter, List<CellAddress> cellsPages,
-            List<CellAddress> cellsPercent, List<CellAddress> cellsPagesShow) {
-        Cell currentCell;
-        Row resultRow;
-        for (String key : intervalMap.keySet()) {
-            resetColorToggle();
-            int columnCounter = 1;
-            List<Interval> intervals = intervalMap.get(key);
-            resultRow = sheet.createRow(rowCounter++);
-            resultRow.createCell(columnCounter++, CellType.STRING).setCellValue(key);
-            cellsPages.clear();
-            cellsPercent.clear();
-            for (Interval interval : intervals) {
-                columnCounter =
-                        createNextCell(resultRow, columnCounter, interval.getPages(), cellsPages, buildCellStyle(getBackgroundColor(), false, false, false));
-                columnCounter = createNextCell(resultRow, columnCounter, interval.getPercent(), cellsPercent,
-                        buildCellStyle(getBackgroundColor(), false, true, false));
-                toggleColor();
-            }
-            columnCounter++;
-            cellsPagesShow.add(
-                    fillCellFormulaSum(resultRow, columnCounter, cellsPages, buildCellStyle(getBackgroundColor(), false, false, false)).getAddress());
-        }
-        return rowCounter;
-    }
-
-    private int createEmptyRow(Sheet sheet, int rowCounter) {
-
-        Row resultRow;
-        resetColorToggle();
-        int columnCounter = 2;
-        resultRow = sheet.createRow(rowCounter++);
-        for (int i = 0; i < dates.size(); i++) {
-            resultRow.createCell(columnCounter++, CellType.BLANK).setCellStyle(buildCellStyle(getBackgroundColor(), false, false, false));
-            resultRow.createCell(columnCounter++, CellType.BLANK).setCellStyle(buildCellStyle(getBackgroundColor(), false, false, false));
-            toggleColor();
-        }
-        columnCounter++;
-        resultRow.createCell(columnCounter++, CellType.BLANK).setCellStyle(buildCellStyle(getBackgroundColor(), false, false, false));
-        resultRow.createCell(columnCounter++, CellType.BLANK).setCellStyle(buildCellStyle(getBackgroundColor(), false, false, false));
-
-        return rowCounter;
-    }
-
-    private void createTotalRow(Group group, Row resultRow, List<CellAddress> cellsPages, List<CellAddress> cellsPercent,
-            Map<String, List<CellAddress>> cellsTotalPages, List<CellAddress> cellsPagesSums) {
-        int columnCounter = 0;
-        Cell currentCell;
-        currentCell = resultRow.createCell(columnCounter++, CellType.STRING);
-        currentCell.setCellValue(group.getName());
-        currentCell.setCellStyle(buildCellStyle(null, true, false, false));
-        cellsPages.clear();
-        cellsPercent.clear();
-        columnCounter++;
-        resetColorToggle();
-        for (Interval totalValue : group.getTotalValues()) {
-            cellsTotalPages.putIfAbsent(totalValue.getDate(), new ArrayList<>());
-
-            currentCell = resultRow.createCell(columnCounter++, CellType.NUMERIC);
-            currentCell.setCellValue((float) totalValue.getPages());
-            currentCell.setCellStyle(buildCellStyle(getBackgroundColor(), true, false, false));
-            cellsPages.add(currentCell.getAddress());
-            cellsTotalPages.get(totalValue.getDate()).add(currentCell.getAddress());
-
-            currentCell = resultRow.createCell(columnCounter++, CellType.NUMERIC);
-            currentCell.setCellValue(totalValue.getPercent());
-            currentCell.setCellStyle(buildCellStyle(getBackgroundColor(), true, true, false));
-            cellsPercent.add(currentCell.getAddress());
-            //                cellsTotalPercent.get(totalValue.getDate()).add(currentCell.getAddress());
-            toggleColor();
-        }
-
-        columnCounter++;
-        cellsPagesSums.add(
-                fillCellFormulaSum(resultRow, columnCounter++, cellsPages, buildCellStyle(getBackgroundColor(), true, false, false)).getAddress());
-    }
-
-    private static int createNextCell(Row resultRow, int columnCounter, float cellValue, List<CellAddress> cellAddressList, CellStyle style) {
-        Cell currentCell;
-        currentCell = resultRow.createCell(columnCounter++, CellType.NUMERIC);
-        currentCell.setCellValue(cellValue);
-        if (style != null) {
-            currentCell.setCellStyle(style);
-        }
-        cellAddressList.add(currentCell.getAddress());
-        return columnCounter;
-    }
-
-    private static Cell fillCellFormulaSum(Row resultRow, int columnCounter, List<CellAddress> cellList, CellStyle style) {
-        Cell currentCell;
-        currentCell = resultRow.createCell(columnCounter, CellType.FORMULA);
-        currentCell.setCellFormula("SUM(" + cellList.stream().map(CellAddress::toString).collect(Collectors.joining(",")) + ")");
-        if (style != null) {
-            currentCell.setCellStyle(style);
-        }
-        return currentCell;
-    }
-
-    private String[] fillHeaders(String[] myHeaders) {
-        String[] tempHeaders = new String[myHeaders.length + dates.size() * 2 + 3];
-        System.arraycopy(myHeaders, 0, tempHeaders, 0, myHeaders.length);
-        int pos = myHeaders.length;
-
-        for (String date : dates.stream().sorted().toList()) {
-            tempHeaders[pos++] = language.monthLabel(date);
-            tempHeaders[pos++] = "%";
-        }
-
-        tempHeaders[pos++] = "";
-        tempHeaders[pos++] = language.totalLabel();
-        tempHeaders[pos] = "%";
-
-        return tempHeaders;
     }
 }

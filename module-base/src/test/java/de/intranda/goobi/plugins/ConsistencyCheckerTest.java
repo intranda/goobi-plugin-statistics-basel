@@ -48,7 +48,6 @@ public class ConsistencyCheckerTest {
         ConsistencyResult result = checker.check(List.of(c1, c2), false);
 
         assertEquals(List.of(2), asked);
-        assertEquals(1, result.getCheckedCount());
     }
 
     @Test
@@ -61,7 +60,6 @@ public class ConsistencyCheckerTest {
         ConsistencyResult result = checker.check(List.of(c1, c2), true);
 
         assertEquals(List.of(1, 2), asked);
-        assertEquals(2, result.getCheckedCount());
     }
 
     @Test
@@ -93,7 +91,6 @@ public class ConsistencyCheckerTest {
 
         assertEquals(1, result.getSwappedOutCount());
         assertTrue(result.getWarnings().isEmpty());
-        assertEquals(0, result.getCheckedCount());
     }
 
     @Test
@@ -105,7 +102,6 @@ public class ConsistencyCheckerTest {
 
         assertEquals(List.of(c2), result.getNotChecked());
         assertTrue(result.getWarnings().isEmpty());
-        assertEquals(0, result.getCheckedCount());
         assertEquals(0, result.getSwappedOutCount());
     }
 

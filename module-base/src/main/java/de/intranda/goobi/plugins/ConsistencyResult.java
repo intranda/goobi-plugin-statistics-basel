@@ -10,7 +10,6 @@ import lombok.Getter;
 public class ConsistencyResult {
 
     private List<ConsistencyWarning> warnings;
-    private int checkedCount;
     private int swappedOutCount;
     private List<ConsistencyCandidate> notChecked;
 

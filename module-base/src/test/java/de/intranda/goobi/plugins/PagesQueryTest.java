@@ -30,7 +30,6 @@ public class PagesQueryTest {
         assertTrue(q.sql().contains("history.date IS NOT NULL"));
         assertFalse(q.sql().contains("schritte"));
         assertTrue(q.sql().contains("CAST(SUM(history.numericvalue) AS SIGNED)"));
-        assertTrue(q.sql().contains("COUNT(DISTINCT history.processID)"));
         assertTrue(q.sql().contains("DATE_FORMAT(history.date, '%Y/%m')"));
         assertTrue(q.sql().contains("GROUP BY projekte.titel, month_key"));
     }

@@ -15,7 +15,7 @@ public class TableRow {
     private String groupLabel = "";
     private String projectLabel = "";
     private Map<String, String> cells = new LinkedHashMap<>();
-    private Boolean bold = false;
-    private Boolean separator = false;
+    private boolean bold = false;
+    private boolean separator = false;
 
 }

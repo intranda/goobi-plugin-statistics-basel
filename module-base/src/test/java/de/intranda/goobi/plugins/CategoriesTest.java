@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import org.easymock.EasyMock;
 import org.easymock.IAnswer;
@@ -100,7 +101,7 @@ public class CategoriesTest {
     @Test
     public void threeCategories_allOffered_inConfigOrder() {
         configFolder = resourcesFolder + "threecategories/";
-        kartauseRows.add(new Object[] { "Kartause", "10", "1", "2024/01" });
+        kartauseRows.add(new Object[] { "Kartause", "10", "2024/01" });
         mockStatics();
 
         ScannedPagesStatisticsPlugin plugin = new ScannedPagesStatisticsPlugin();
@@ -108,11 +109,12 @@ public class CategoriesTest {
         assertEquals(List.of("A", "Säulen", "X & Y"), plugin.getPossibleTypes());
 
         plugin.setSelectedType("X & Y");
+        plugin.setOutputLanguageSource(() -> new OutputLanguage(Locale.GERMAN, "Gesamt", "Projekte"));
         plugin.calculate();
 
-        assertNotNull(plugin.getResultList());
-        assertEquals(1, plugin.getResultList().size());
-        assertEquals("XY1", plugin.getResultList().get(0).getName());
+        assertNotNull(plugin.getTableRows());
+        assertEquals(List.of("XY1", "Gesamt"),
+                plugin.getTableRows().stream().map(TableRow::getGroupLabel).filter(l -> !l.isEmpty()).toList());
     }
 
     @Test
@@ -153,7 +155,7 @@ public class CategoriesTest {
         assertNull(plugin.getSelectedType());
         plugin.calculate();
 
-        assertNull(plugin.getResultList());
+        assertNull(plugin.getTableRows());
         PowerMock.verify(Helper.class);
     }
 
@@ -165,7 +167,7 @@ public class CategoriesTest {
         plugin.setSelectedType("gone");
         plugin.calculate();
 
-        assertNull(plugin.getResultList());
+        assertNull(plugin.getTableRows());
         PowerMock.verify(Helper.class);
     }
 

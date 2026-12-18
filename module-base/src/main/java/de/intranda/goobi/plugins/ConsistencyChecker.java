@@ -22,7 +22,6 @@ public class ConsistencyChecker {
     public ConsistencyResult check(List<ConsistencyCandidate> candidates, boolean fullCheck) {
         List<ConsistencyWarning> warnings = new ArrayList<>();
         List<ConsistencyCandidate> notChecked = new ArrayList<>();
-        int checkedCount = 0;
         int swappedOutCount = 0;
 
         for (ConsistencyCandidate candidate : candidates) {
@@ -31,7 +30,6 @@ public class ConsistencyChecker {
             }
             CountResult result = counter.count(candidate.getProcessId());
             if (result.status() == Status.COUNTED) {
-                checkedCount++;
                 if (result.count() != candidate.getHistoryTotal()) {
                     warnings.add(new ConsistencyWarning(candidate.getProcessId(), candidate.getProcessTitle(), candidate.getProjectTitle(),
                             candidate.getHistoryTotal(), result.count()));
@@ -44,6 +42,6 @@ public class ConsistencyChecker {
         }
 
         warnings.sort(Comparator.comparingInt(ConsistencyWarning::getProcessId));
-        return new ConsistencyResult(warnings, checkedCount, swappedOutCount, notChecked);
+        return new ConsistencyResult(warnings, swappedOutCount, notChecked);
     }
 }

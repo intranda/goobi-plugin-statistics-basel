@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<config_plugin>
+    <consistencyCheck enabled="false" fullCheckDefault="false" />
+    <category name="Sammlungen">
+        <group name="G1">
+            <project>Alpha</project>
+            <project>Beta</project>
+            <project>Ghost</project>
+        </group>
+        <group name="G2">
+            <project>Gamma</project>
+        </group>
+    </category>
+</config_plugin>

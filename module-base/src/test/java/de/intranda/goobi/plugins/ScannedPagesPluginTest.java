@@ -9,13 +9,9 @@ import static org.junit.Assert.assertTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 
 import org.apache.poi.ss.usermodel.BorderStyle;
 import org.apache.poi.ss.usermodel.Cell;
@@ -38,13 +34,18 @@ import org.powermock.modules.junit4.PowerMockRunner;
 
 import de.sub.goobi.config.ConfigurationHelper;
 import de.sub.goobi.helper.Helper;
+import de.sub.goobi.persistence.managers.ProcessManager;
 
 @RunWith(PowerMockRunner.class)
-@PrepareForTest({ ConfigurationHelper.class, Helper.class })
+@PrepareForTest({ ConfigurationHelper.class, Helper.class, ProcessManager.class })
 @PowerMockIgnore({ "javax.management.*", "javax.net.ssl.*", "jdk.internal.reflect.*", "java.text.*" })
 public class ScannedPagesPluginTest {
 
     private static String resourcesFolder;
+
+    private String configFolder;
+
+    private static final java.util.function.Supplier<OutputLanguage> LANGUAGE = () -> new OutputLanguage(Locale.GERMAN, "Gesamt", "Projekte");
 
     @BeforeClass
     public static void setUpClass() throws Exception {
@@ -61,13 +62,32 @@ public class ScannedPagesPluginTest {
 
     @Before
     public void setUp() throws Exception {
+        configFolder = resourcesFolder;
 
         PowerMock.mockStatic(ConfigurationHelper.class);
         ConfigurationHelper configurationHelper = EasyMock.createMock(ConfigurationHelper.class);
         EasyMock.expect(ConfigurationHelper.getInstance()).andReturn(configurationHelper).anyTimes();
-        EasyMock.expect(configurationHelper.getConfigurationFolder()).andReturn(resourcesFolder).anyTimes();
+        EasyMock.expect(configurationHelper.getConfigurationFolder()).andAnswer(() -> configFolder).anyTimes();
         EasyMock.replay(configurationHelper);
         PowerMock.replay(ConfigurationHelper.class);
+    }
+
+    /** Calculates the "onegroup" configuration (one project) with the given history rows and builds the Excel workbook. */
+    private Workbook buildWorkbook(String type, Object[]... rows) {
+        configFolder = resourcesFolder + "onegroup/";
+        PowerMock.mockStatic(ProcessManager.class);
+        EasyMock.expect(ProcessManager.runSQL(EasyMock.anyString(), EasyMock.anyObject(Object[].class))).andReturn(List.of((Object[]) rows)).anyTimes();
+        PowerMock.replay(ProcessManager.class);
+
+        ScannedPagesStatisticsPlugin plugin = new ScannedPagesStatisticsPlugin();
+        plugin.setSelectedType(type);
+        plugin.setOutputLanguageSource(() -> LANGUAGE.get());
+        plugin.calculate();
+        return plugin.buildExcel();
+    }
+
+    private static Object[] row(String month, String pages) {
+        return new Object[] { "ProjektA", pages, month };
     }
 
     @Test
@@ -114,22 +134,7 @@ public class ScannedPagesPluginTest {
                 .anyTimes();
         PowerMock.replay(Helper.class);
 
-        Group group = new Group();
-        group.setName("TestGruppe");
-        group.getValues().add(new Interval("ProjektA", "2024/01", 100, 5, 0.5f));
-        group.getValues().add(new Interval("ProjektA", "2024/02", 200, 10, 0.5f));
-        group.getTotalValues().add(new Interval("total", "2024/01", 100, 5, 1.0f));
-        group.getTotalValues().add(new Interval("total", "2024/02", 200, 10, 1.0f));
-
-        Set<String> dates = new LinkedHashSet<>();
-        dates.add("2024/01");
-        dates.add("2024/02");
-
-        List<Group> groups = new ArrayList<>();
-        groups.add(group);
-
-        ExcelCreator creator = new ExcelCreator(groups, dates, "Sammlungen", OutputLanguage.GERMAN);
-        Workbook wb = creator.buildWorkbook();
+        Workbook wb = buildWorkbook("Sammlungen", row("2024/01", "100"), row("2024/02", "200"));
         try {
             Sheet sheet = wb.getSheet("results");
             assertNotNull("sheet 'results' must exist", sheet);
@@ -150,10 +155,8 @@ public class ScannedPagesPluginTest {
             Row bottom = sheet.getRow(sheet.getLastRowNum());
             Cell gesamtDataCell = bottom.getCell(gesamtHeaderCol);
             assertNotNull("data cell below 'Gesamt' header (column " + gesamtHeaderCol + ") must exist", gesamtDataCell);
-            assertEquals("cell below 'Gesamt' header must carry the SUM formula",
-                    CellType.FORMULA, gesamtDataCell.getCellType());
-            assertTrue("expected SUM formula but got: " + gesamtDataCell.getCellFormula(),
-                    gesamtDataCell.getCellFormula().startsWith("SUM("));
+            assertEquals("cell below 'Gesamt' header must be a number", CellType.NUMERIC, gesamtDataCell.getCellType());
+            assertEquals("cell below 'Gesamt' header must hold the grand total", 300, gesamtDataCell.getNumericCellValue(), 0.0001);
         } finally {
             wb.close();
         }
@@ -163,17 +166,16 @@ public class ScannedPagesPluginTest {
     public void excel_english_headers() throws IOException {
         PowerMock.mockStatic(Helper.class);
         PowerMock.replay(Helper.class);
-        OutputLanguage english = OutputLanguage.forLanguage(Locale.ENGLISH,
-                Map.of("plugin_statistics_scanned_pages_total", "Total", "projekte", "Projects")::get);
-
-        Group group = new Group();
-        group.setName("TestGruppe");
-        group.getValues().add(new Interval("ProjektA", "2024/03", 100, 5, 1.0f));
-        group.getTotalValues().add(new Interval("total", "2024/03", 100, 5, 1.0f));
-        Set<String> dates = new LinkedHashSet<>();
-        dates.add("2024/03");
-
-        Workbook wb = new ExcelCreator(Collections.singletonList(group), dates, "S\u00e4ulen", english).buildWorkbook();
+        configFolder = resourcesFolder + "onegroup/";
+        PowerMock.mockStatic(ProcessManager.class);
+        EasyMock.expect(ProcessManager.runSQL(EasyMock.anyString(), EasyMock.anyObject(Object[].class)))
+                .andReturn(List.<Object>of((Object) row("2024/03", "100"))).anyTimes();
+        PowerMock.replay(ProcessManager.class);
+        ScannedPagesStatisticsPlugin plugin = new ScannedPagesStatisticsPlugin();
+        plugin.setSelectedType("S\u00e4ulen");
+        plugin.setOutputLanguageSource(() -> new OutputLanguage(Locale.ENGLISH, "Total", "Projects"));
+        plugin.calculate();
+        Workbook wb = plugin.buildExcel();
         try {
             Sheet sheet = wb.getSheet("results");
             Row header = sheet.getRow(0);
@@ -199,16 +201,7 @@ public class ScannedPagesPluginTest {
                 .anyTimes();
         PowerMock.replay(Helper.class);
 
-        Group group = new Group();
-        group.setName("GruppeMitName");
-        group.getValues().add(new Interval("ProjektA", "2024/01", 100, 5, 1.0f));
-        group.getTotalValues().add(new Interval("total", "2024/01", 100, 5, 1.0f));
-
-        Set<String> dates = new LinkedHashSet<>();
-        dates.add("2024/01");
-
-        ExcelCreator creator = new ExcelCreator(Collections.singletonList(group), dates, "Sammlungen", OutputLanguage.GERMAN);
-        Workbook wb = creator.buildWorkbook();
+        Workbook wb = buildWorkbook("Sammlungen", row("2024/01", "100"));
         try {
             Sheet sheet = wb.getSheet("results");
             // search for a cell in column 0 holding the group name
@@ -252,12 +245,7 @@ public class ScannedPagesPluginTest {
                 .anyTimes();
         PowerMock.replay(Helper.class);
 
-        Group group = buildSingleMonthGroup();
-        Set<String> dates = new LinkedHashSet<>();
-        dates.add("2024/01");
-
-        ExcelCreator creator = new ExcelCreator(Collections.singletonList(group), dates, "Sammlungen", OutputLanguage.GERMAN);
-        Workbook wb = creator.buildWorkbook();
+        Workbook wb = buildWorkbook("Sammlungen", row("2024/01", "100"));
         try {
             Sheet sheet = wb.getSheet("results");
             Row bottom = sheet.getRow(sheet.getLastRowNum());
@@ -288,19 +276,7 @@ public class ScannedPagesPluginTest {
                 .anyTimes();
         PowerMock.replay(Helper.class);
 
-        Group group = new Group();
-        group.setName("G1");
-        group.getValues().add(new Interval("P", "2024/01", 100, 5, 1.0f));
-        group.getValues().add(new Interval("P", "2024/02", 200, 10, 1.0f));
-        group.getTotalValues().add(new Interval("total", "2024/01", 100, 5, 1.0f));
-        group.getTotalValues().add(new Interval("total", "2024/02", 200, 10, 1.0f));
-
-        Set<String> dates = new LinkedHashSet<>();
-        dates.add("2024/01");
-        dates.add("2024/02");
-
-        ExcelCreator creator = new ExcelCreator(Collections.singletonList(group), dates, "Sammlungen", OutputLanguage.GERMAN);
-        Workbook wb = creator.buildWorkbook();
+        Workbook wb = buildWorkbook("Sammlungen", row("2024/01", "100"), row("2024/02", "200"));
         try {
             Sheet sheet = wb.getSheet("results");
             Row bottom = sheet.getRow(sheet.getLastRowNum());
@@ -334,19 +310,7 @@ public class ScannedPagesPluginTest {
                 .anyTimes();
         PowerMock.replay(Helper.class);
 
-        Group group = new Group();
-        group.setName("G1");
-        group.getValues().add(new Interval("P", "2024/01", 100, 5, 1.0f));
-        group.getValues().add(new Interval("P", "2024/02", 200, 10, 1.0f));
-        group.getTotalValues().add(new Interval("total", "2024/01", 100, 5, 1.0f));
-        group.getTotalValues().add(new Interval("total", "2024/02", 200, 10, 1.0f));
-
-        Set<String> dates = new LinkedHashSet<>();
-        dates.add("2024/01");
-        dates.add("2024/02");
-
-        ExcelCreator creator = new ExcelCreator(Collections.singletonList(group), dates, "Sammlungen", OutputLanguage.GERMAN);
-        Workbook wb = creator.buildWorkbook();
+        Workbook wb = buildWorkbook("Sammlungen", row("2024/01", "100"), row("2024/02", "200"));
         try {
             Sheet sheet = wb.getSheet("results");
             Row bottom = sheet.getRow(sheet.getLastRowNum());
@@ -365,13 +329,5 @@ public class ScannedPagesPluginTest {
         } finally {
             wb.close();
         }
-    }
-
-    private static Group buildSingleMonthGroup() {
-        Group group = new Group();
-        group.setName("G1");
-        group.getValues().add(new Interval("P", "2024/01", 100, 5, 1.0f));
-        group.getTotalValues().add(new Interval("total", "2024/01", 100, 5, 1.0f));
-        return group;
     }
 }
