@@ -71,10 +71,10 @@ Da ein Projekt in jeder Kategorie unterschiedlichen Gruppen zugeordnet sein kann
 
 ![Auswertung mit einer anderen Kategorie](screen4_de.png)
 
-Unterhalb der Tabelle steht die gesamte Auswertung über die Schaltfläche `Excel herunterladen` als Excel-Datei zur Verfügung.
+Unterhalb der Tabelle steht die gesamte Auswertung über die Schaltfläche `Excel herunterladen` als Excel-Datei zur Verfügung. Die Excel-Datei enthält dieselben Zahlen wie die Seite, als Werte ohne Formeln.
 
 ### Sprache der Ausgabe
-Die Monatsnamen, die Bezeichnung der Summe, die Überschrift der Projektspalte und die Zahlenformate richten sich nach der Sprache der Goobi-Oberfläche. Das gilt für die Seite genauso wie für die Excel-Datei. `Deutsch (CH)` formatiert Zahlen wie `Deutsch`. Für alle anderen Sprachen als Deutsch und Englisch werden die englischen Bezeichnungen angezeigt. Die Namen von Kategorien, Gruppen und Projekten werden genau so angezeigt, wie sie in der Konfiguration stehen, und nie übersetzt.
+Die Monatsnamen, die Bezeichnung der Summe, die Überschrift der Projektspalte und die Zahlenformate richten sich nach der Sprache der Goobi-Oberfläche. Das gilt für die Seite genauso wie für die Excel-Datei. `Deutsch (CH)` formatiert Zahlen wie `Deutsch`. Die Bezeichnung der Summe und die Überschrift der Projektspalte stammen aus den Sprachdateien von Goobi. Die Namen von Kategorien, Gruppen und Projekten werden genau so angezeigt, wie sie in der Konfiguration stehen, und nie übersetzt.
 
 
 ### Wie Seiten gezählt werden
@@ -171,7 +171,7 @@ Parameter               | Erläuterung
 `group`                 | Fasst mehrere Projekte zu einer benannten Gruppe zusammen. Der Wert des Attributs `name` wird in der Tabelle als Gruppenbezeichnung angezeigt. Gruppen mit gleichem Namen innerhalb einer Kategorie werden zusammengeführt.
 `project`               | Gibt den genauen Namen eines Goobi-Projekts an, das zur übergeordneten Gruppe gehört. Der Name muss exakt mit dem Projektnamen in Goobi übereinstimmen.
 
-Die Projektnamen sind die häufigste Fehlerquelle: Stimmt ein Eintrag `<project>` nicht exakt mit einem in Goobi vorhandenen Projekt überein, so wird er bei der Auswertung stillschweigend übergangen. Sind alle Einträge einer Gruppe betroffen, bleibt die Tabelle ohne Fehlermeldung leer. Prüfen Sie in diesem Fall die Schreibweise der Projektnamen unter `Administration` > `Projekte`.
+Die Projektnamen sind die häufigste Fehlerquelle: Stimmt ein Eintrag `<project>` nicht mit dem Namen eines Projekts in Goobi überein (Groß- und Kleinschreibung spielen keine Rolle), wird das Projekt ohne Fehlermeldung in jedem Monat mit 0 Seiten angezeigt. Hat kein konfiguriertes Projekt im gewählten Zeitraum Daten, zeigt das Plugin die Fehlermeldung `Keine Daten gefunden`. Prüfen Sie in beiden Fällen die Schreibweise der Projektnamen unter `Administration` > `Projekte`.
 
 
 ## Bekannte Einschränkungen

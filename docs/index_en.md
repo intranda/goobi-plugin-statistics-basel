@@ -71,10 +71,10 @@ Since a project can belong to different groups in each category, the same body o
 
 ![Evaluation with a different category](screen4_en.png)
 
-Below the table, the complete evaluation is available as an Excel file via the `Download Excel` button.
+Below the table, the complete evaluation is available as an Excel file via the `Download Excel` button. The Excel file contains the same numbers as the page, as values without formulas.
 
 ### Language of the output
-The names of the months, the label of the total, the heading of the project column and the number formats follow the language of the Goobi user interface. This applies to the page as well as to the Excel file. `Deutsch (CH)` formats numbers like `Deutsch`. For all languages other than German and English, the English labels are shown. The names of categories, groups and projects are shown exactly as they are written in the configuration and are never translated.
+The names of the months, the label of the total, the heading of the project column and the number formats follow the language of the Goobi user interface. This applies to the page as well as to the Excel file. `Deutsch (CH)` formats numbers like `Deutsch`. The label of the total and the heading of the project column are taken from the Goobi message files. The names of categories, groups and projects are shown exactly as they are written in the configuration and are never translated.
 
 
 ### How pages are counted
@@ -171,7 +171,7 @@ Parameter               | Description
 `group`                 | Groups several projects under a named heading. The value of the `name` attribute is displayed as the group label in the results table. Groups with the same name within a category are merged.
 `project`               | Specifies the exact name of a Goobi project belonging to the parent group. The name must match the project name in Goobi exactly.
 
-Project names are the most common source of error: if a `<project>` entry does not match a project present in Goobi exactly, it is silently skipped during the evaluation. If this affects every entry of a group, the table remains empty without any error message. In that case, check the spelling of the project names under `Administration` > `Projects`.
+Project names are the most common source of error: if a `<project>` entry does not match the name of a project in Goobi (upper and lower case do not matter), the project is shown with 0 pages in every month, without any error message. If no configured project has data in the selected period, the plugin shows the error `No data found`. In both cases, check the spelling of the project names under `Administration` > `Projects`.
 
 
 ## Known limitations
